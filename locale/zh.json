@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "交付走查",
+    "description": "把一次编码任务变成可审的验收走查：先立验收项，由插件确定性采集证据，产出自包含的 HTML 走查页，批注一键退回给 Agent。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

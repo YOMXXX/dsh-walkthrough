@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-label="dsh-walkthrough preview: a verdict card with five of six acceptance items verified, an acceptance checklist with pass, waived and failed pills, and an evidence ledger.">
+  <defs>
+    <radialGradient id="glowA" cx="12%" cy="-8%" r="70%">
+      <stop offset="0" stop-color="#1f6f5c" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#12110f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="105%" cy="6%" r="52%">
+      <stop offset="0" stop-color="#a15c07" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#12110f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#34c38f"/>
+      <stop offset="1" stop-color="#1f8f6d"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".45"/>
+    </filter>
+    <style>
+      .mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+      .sans{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",system-ui,sans-serif}
+      .serif{font-family:"Iowan Old Style","Palatino Linotype",Georgia,"Songti SC",serif}
+      .kicker{font-size:13px;letter-spacing:3px;font-weight:700}
+      .muted{fill:#9c9483}
+      .ink{fill:#f2eee3}
+    </style>
+  </defs>
+
+  <rect width="1200" height="760" fill="#12110f"/>
+  <rect width="1200" height="760" fill="url(#glowA)"/>
+  <rect width="1200" height="760" fill="url(#glowB)"/>
+
+  <!-- Left: copy column -->
+  <g transform="translate(70 84)">
+    <rect x="0" y="0" width="30" height="30" rx="8" fill="url(#pill)"/>
+    <path d="M8.5 15.6l4.2 4.2 8-9.4" fill="none" stroke="#0e1f19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="42" y="21" class="sans kicker" fill="#4fb79c">DSH-WALKTHROUGH · v0.1.0</text>
+
+    <text x="0" y="100" class="serif ink" font-size="48" font-weight="700" letter-spacing="-0.6">Diff review tells you</text>
+    <text x="0" y="156" class="serif ink" font-size="48" font-weight="700" letter-spacing="-0.6">what changed.</text>
+    <text x="0" y="212" class="serif" font-size="48" font-weight="700" letter-spacing="-0.6" fill="#4fb79c">Walkthrough proves</text>
+    <text x="0" y="268" class="serif" font-size="48" font-weight="700" letter-spacing="-0.6" fill="#4fb79c">it’s done.</text>
+
+    <text x="0" y="318" class="sans" font-size="16" fill="#cfc8b8">Acceptance items first. Evidence collected by the host.</text>
+    <text x="0" y="344" class="sans" font-size="16" fill="#cfc8b8">A self-contained receipt per version. Notes flow back.</text>
+
+    <g transform="translate(0 384)" class="sans">
+      <rect x="0" y="0" width="262" height="42" rx="12" fill="#1b1a17" stroke="#2e2c27"/>
+      <circle cx="22" cy="21" r="5" fill="#4fb79c"/>
+      <text x="38" y="26" font-size="14" fill="#f2eee3">Model can’t mark items passed</text>
+
+      <rect x="274" y="0" width="210" height="42" rx="12" fill="#1b1a17" stroke="#2e2c27"/>
+      <circle cx="296" cy="21" r="5" fill="#4fb79c"/>
+      <text x="312" y="26" font-size="14" fill="#f2eee3">Zero-LLM, zero network</text>
+
+      <rect x="0" y="54" width="246" height="42" rx="12" fill="#1b1a17" stroke="#2e2c27"/>
+      <circle cx="22" cy="75" r="5" fill="#4fb79c"/>
+      <text x="38" y="80" font-size="14" fill="#f2eee3">Versioned receipts on disk</text>
+
+      <rect x="258" y="54" width="252" height="42" rx="12" fill="#1b1a17" stroke="#2e2c27"/>
+      <circle cx="280" cy="75" r="5" fill="#4fb79c"/>
+      <text x="296" y="80" font-size="14" fill="#f2eee3">Notes returned as one prompt</text>
+    </g>
+
+    <g transform="translate(0 514)" class="mono">
+      <rect x="0" y="0" width="486" height="40" rx="10" fill="#0d0c0a" stroke="#2e2c27"/>
+      <text x="16" y="26" font-size="14" fill="#4fb79c">$</text>
+      <text x="34" y="26" font-size="14" fill="#f2eee3">dsh plugin --profile web add dsh-walkthrough</text>
+    </g>
+  </g>
+
+  <!-- Right: walkthrough receipt card -->
+  <g transform="translate(628 44)" filter="url(#soft)">
+    <rect x="0" y="0" width="520" height="672" rx="22" fill="#1b1a17" stroke="#34312b"/>
+    <g transform="translate(30 40)">
+      <text x="0" y="12" class="sans kicker" fill="#4fb79c">WALKTHROUGH · v3</text>
+      <text x="0" y="52" class="serif ink" font-size="27" font-weight="700">Cart totals &amp; tax display</text>
+
+      <!-- Verdict -->
+      <rect x="0" y="76" width="460" height="104" rx="16" fill="#22201c" stroke="#34312b"/>
+      <text x="20" y="134" class="serif ink" font-size="38" font-weight="700">5</text>
+      <text x="42" y="134" class="sans muted" font-size="15">/ 6 verified</text>
+      <rect x="140" y="104" width="298" height="9" rx="5" fill="#34312b"/>
+      <rect x="140" y="104" width="246" height="9" rx="5" fill="url(#pill)"/>
+      <rect x="389" y="104" width="49" height="9" rx="5" fill="#6b7280"/>
+      <g class="sans" font-size="12" fill="#9c9483">
+        <circle cx="146" cy="150" r="4" fill="#3fbf8f"/><text x="156" y="154">5 passed</text>
+        <circle cx="228" cy="150" r="4" fill="#ff8a7a"/><text x="238" y="154">0 failed</text>
+        <circle cx="304" cy="150" r="4" fill="#f0b25c"/><text x="314" y="154">0 unverified</text>
+        <circle cx="404" cy="150" r="4" fill="#a7afbd"/><text x="414" y="154">1 waived</text>
+      </g>
+
+      <!-- Accepted banner -->
+      <rect x="0" y="194" width="460" height="34" rx="10" fill="#183024" stroke="#2c5a43"/>
+      <text x="16" y="216" class="sans" font-size="12.5" fill="#7fd6a9" font-weight="600">✓ ACCEPTED</text>
+      <text x="102" y="216" class="sans" font-size="12.5" fill="#b9dcc8">Accepted by a human · v3 · a11y note as follow-up</text>
+
+      <!-- Checklist rows -->
+      <g transform="translate(0 250)" class="sans">
+        <rect x="0" y="0" width="460" height="58" rx="13" fill="#22201c" stroke="#34312b"/>
+        <rect x="0" y="6" width="4" height="46" rx="2" fill="#3fbf8f"/>
+        <text x="18" y="24" class="mono" font-size="11" fill="#9c9483">w1</text>
+        <text x="46" y="24" font-size="14.5" fill="#f2eee3" font-weight="600">Cart totals round half-cents</text>
+        <text x="46" y="44" class="mono" font-size="11.5" fill="#9c9483">$ pnpm vitest run src/cart</text>
+        <rect x="382" y="18" width="64" height="22" rx="11" fill="#14301f"/>
+        <text x="414" y="33" font-size="11" fill="#5fd08a" text-anchor="middle" font-weight="600">✓ passed</text>
+
+        <g transform="translate(0 66)">
+          <rect x="0" y="0" width="460" height="58" rx="13" fill="#22201c" stroke="#34312b"/>
+          <rect x="0" y="6" width="4" height="46" rx="2" fill="#3fbf8f"/>
+          <text x="18" y="24" class="mono" font-size="11" fill="#9c9483">w3</text>
+          <text x="46" y="24" font-size="14.5" fill="#f2eee3" font-weight="600">Order summary shows the tax line</text>
+          <text x="46" y="44" class="mono" font-size="11.5" fill="#9c9483">file OrderSummary.tsx ~ /taxLine/</text>
+          <rect x="382" y="18" width="64" height="22" rx="11" fill="#14301f"/>
+          <text x="414" y="33" font-size="11" fill="#5fd08a" text-anchor="middle" font-weight="600">✓ passed</text>
+        </g>
+
+        <g transform="translate(0 132)">
+          <rect x="0" y="0" width="460" height="58" rx="13" fill="#22201c" stroke="#34312b"/>
+          <rect x="0" y="6" width="4" height="46" rx="2" fill="#ff8a7a"/>
+          <text x="18" y="24" class="mono" font-size="11" fill="#9c9483">w5</text>
+          <text x="46" y="24" font-size="14.5" fill="#f2eee3" font-weight="600">E2E spec has no console errors</text>
+          <text x="46" y="44" class="mono" font-size="11.5" fill="#ff9f93">exit 1: console error on /checkout</text>
+          <rect x="386" y="18" width="60" height="22" rx="11" fill="#3a1915"/>
+          <text x="416" y="33" font-size="11" fill="#ff8a7a" text-anchor="middle" font-weight="600">✕ failed</text>
+        </g>
+
+        <g transform="translate(0 198)">
+          <rect x="0" y="0" width="460" height="58" rx="13" fill="#22201c" stroke="#34312b"/>
+          <rect x="0" y="6" width="4" height="46" rx="2" fill="#a7afbd"/>
+          <text x="18" y="24" class="mono" font-size="11" fill="#9c9483">w6</text>
+          <text x="46" y="24" font-size="14.5" fill="#f2eee3" font-weight="600">Keyboard focus order documented</text>
+          <text x="46" y="44" font-size="11.5" fill="#a7afbd">Waiver: a11y follow-up in PR #482</text>
+          <rect x="382" y="18" width="64" height="22" rx="11" fill="#23262c"/>
+          <text x="414" y="33" font-size="11" fill="#a7afbd" text-anchor="middle" font-weight="600">– waived</text>
+        </g>
+      </g>
+
+      <!-- Evidence footer chips -->
+      <g transform="translate(0 530)" class="sans">
+        <text x="0" y="0" fill="#7a7160" font-size="11" letter-spacing="2" font-weight="700">EVIDENCE LEDGER</text>
+        <rect x="0" y="14" width="132" height="30" rx="9" fill="#15140f" stroke="#2e2c27"/>
+        <text x="14" y="34" class="mono" font-size="12" fill="#cfc8b8">$ pnpm test ✓</text>
+        <rect x="142" y="14" width="118" height="30" rx="9" fill="#15140f" stroke="#2e2c27"/>
+        <text x="156" y="34" class="mono" font-size="12" fill="#cfc8b8">4 diffs</text>
+        <rect x="270" y="14" width="118" height="30" rx="9" fill="#15140f" stroke="#2e2c27"/>
+        <text x="284" y="34" class="mono" font-size="12" fill="#cfc8b8">2 shots</text>
+        <rect x="398" y="14" width="62" height="30" rx="9" fill="#15140f" stroke="#2e2c27"/>
+        <text x="429" y="34" font-size="12" fill="#4fb79c" text-anchor="middle" font-weight="600">v1→v3</text>
+      </g>
+    </g>
+  </g>
+</svg>

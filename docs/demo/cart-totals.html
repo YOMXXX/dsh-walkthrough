@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="dsh-walkthrough 0.1.0">
+<meta name="dsh-walkthrough" content="v3">
+<title>Cart totals &amp; tax display · WALKTHROUGH v3</title>
+<style>
+:root{color-scheme:light dark;--paper:#f4eee2;--paper-2:#efe7d6;--sheet:#fffdf8;--ink:#1c1915;--ink-2:#4a4438;--muted:#7a7160;--line:#e4dac6;--line-strong:#cfc3aa;--accent:#1f6f5c;--accent-ink:#0e3f36;--pass:#17803d;--pass-bg:#e6f4ea;--fail:#b42318;--fail-bg:#fdecea;--warn:#a15c07;--warn-bg:#fdf3e1;--waive:#5f6672;--waive-bg:#eef0f3;--shadow:0 1px 2px rgba(40,30,10,.06),0 12px 32px -12px rgba(40,30,10,.18);--serif:"Iowan Old Style","Palatino Linotype","Charter","Songti SC","Noto Serif CJK SC",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--paper:#12110f;--paper-2:#171613;--sheet:#1b1a17;--ink:#f2eee3;--ink-2:#cfc8b8;--muted:#9c9483;--line:#2e2c27;--line-strong:#413e37;--accent:#4fb79c;--accent-ink:#9fe0cf;--pass:#5fd08a;--pass-bg:#14301f;--fail:#ff8a7a;--fail-bg:#3a1915;--warn:#f0b25c;--warn-bg:#35260f;--waive:#a7afbd;--waive-bg:#23262c;--shadow:0 1px 2px rgba(0,0,0,.4),0 18px 40px -16px rgba(0,0,0,.65)}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;background-image:radial-gradient(1200px 500px at 15% -10%,rgba(31,111,92,.10),transparent 60%),radial-gradient(900px 420px at 110% 0%,rgba(161,92,7,.08),transparent 55%)}
+.sheet{max-width:880px;margin:0 auto;padding:56px 28px 72px}
+.cover{padding:8px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:650}
+.eyebrow .mark{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:var(--accent);color:var(--sheet);font-size:12px;letter-spacing:0}
+.eyebrow .dot{width:4px;height:4px;border-radius:50%;background:var(--line-strong)}
+.eyebrow .ver{font-family:var(--mono);letter-spacing:.06em}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.01em;margin:18px 0 12px;text-wrap:balance}
+.goal{margin:0;max-width:64ch;color:var(--ink-2);font-size:16.5px;line-height:1.65}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;margin:20px 0 0;padding:0;font-size:12.5px;color:var(--muted)}
+.meta li{display:flex;align-items:center;gap:6px}
+.meta li+li::before{content:"";width:3px;height:3px;border-radius:50%;background:var(--line-strong);margin-right:10px}
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:18px 28px;align-items:center;margin:26px 0 0;padding:24px 26px;background:var(--sheet);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.verdict-main{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.verdict-main .big{font-family:var(--serif);font-size:44px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
+.verdict-main .of{font-size:15px;color:var(--muted)}
+.verdict-main .lead{font-size:13px;color:var(--ink-2);max-width:11ch;line-height:1.3}
+.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line);gap:2px}
+.bar span{display:block;height:100%;border-radius:99px}
+.seg-passed{background:var(--pass)}.seg-failed{background:var(--fail)}.seg-unverified{background:var(--warn)}.seg-waived{background:var(--waive)}
+.legend{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:7px}.legend b{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:650}
+.swatch{width:9px;height:9px;border-radius:3px;display:inline-block}
+.accepted{grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:13.5px;background:var(--pass-bg);color:var(--pass);border:1px solid color-mix(in srgb,var(--pass) 25%,transparent)}
+.accepted.stale{background:var(--warn-bg);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 25%,transparent)}
+.accepted b{letter-spacing:.08em;font-size:12px;text-transform:uppercase}
+.section{margin-top:52px}
+.section-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.section-head .num{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.08em}
+h2{font-family:var(--serif);font-size:26px;line-height:1.2;font-weight:600;margin:0;letter-spacing:-.005em}
+.hint{margin:0 0 20px;color:var(--muted);font-size:13.5px;max-width:70ch}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:item}
+.item{position:relative;background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px 24px;box-shadow:var(--shadow);overflow:hidden}
+.item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line-strong)}
+.item.status-passed::before{background:var(--pass)}.item.status-failed::before{background:var(--fail)}.item.status-unverified::before{background:var(--warn)}.item.status-waived::before{background:var(--waive)}
+.item-head{display:flex;align-items:flex-start;gap:12px}
+.item-id{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-top:4px;min-width:26px}
+.item h3{margin:0;font-size:16.5px;font-weight:620;line-height:1.4;flex:1;text-wrap:pretty}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:650;letter-spacing:.03em;padding:3px 9px 3px 7px;border-radius:99px;white-space:nowrap;flex:none}
+.pill.passed{background:var(--pass-bg);color:var(--pass)}.pill.failed{background:var(--fail-bg);color:var(--fail)}.pill.unverified{background:var(--warn-bg);color:var(--warn)}.pill.waived{background:var(--waive-bg);color:var(--waive)}
+.item-detail{margin:8px 0 0 38px;color:var(--ink-2);font-size:14px}
+.checks{list-style:none;margin:12px 0 0 38px;padding:0;display:grid;gap:6px}
+.checks li{display:flex;align-items:baseline;gap:9px;font-size:13px;color:var(--ink-2);flex-wrap:wrap}
+.checks code{font-family:var(--mono);font-size:12.5px;background:var(--paper-2);color:var(--ink);padding:2px 7px;border-radius:6px;overflow-wrap:anywhere}
+.check-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--line-strong);align-self:center}
+.checks .ok{background:var(--pass)}.checks .bad{background:var(--fail)}
+.checks .res{color:var(--muted)}.checks .res.bad{color:var(--fail)}
+.note-row{margin:10px 0 0 38px;display:flex;gap:8px;font-size:13px;color:var(--ink-2)}
+.note-row .k{color:var(--muted);flex:none;font-size:12px;text-transform:uppercase;letter-spacing:.06em;padding-top:1px}
+.waiver{margin:12px 0 0 38px;padding:9px 12px;border-radius:10px;background:var(--waive-bg);color:var(--waive);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0 38px}
+.chip{font-family:var(--mono);font-size:11.5px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.empty{padding:22px;border:1px dashed var(--line-strong);border-radius:16px;color:var(--muted);font-size:14px;text-align:center}
+.ev-group{margin-top:18px}
+.ev-group h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:650;margin:0 0 8px}
+.ev-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ev{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.ev summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-size:13.5px;min-width:0}
+.ev summary::-webkit-details-marker{display:none}
+.ev .cmd{font-family:var(--mono);font-size:12.5px;color:var(--ink);overflow-wrap:anywhere;flex:1;min-width:0}
+.ev .exit{font-family:var(--mono);font-size:11.5px;padding:1px 7px;border-radius:99px;background:var(--pass-bg);color:var(--pass);flex:none}
+.ev pre{margin:10px 0 2px;padding:12px 14px;background:var(--paper-2);border-radius:10px;font-family:var(--mono);font-size:12px;line-height:1.55;color:var(--ink-2);overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px}
+.ev .path{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+.ev .op{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);flex:none;font-weight:650}
+.ev .when{font-size:11.5px;color:var(--muted);flex:none;font-family:var(--mono)}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;list-style:none;margin:0;padding:0}
+.shot{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:8px;margin:0}
+.shot img{display:block;width:100%;height:auto;border-radius:8px;background:var(--paper-2)}
+.shot .placeholder{display:flex;align-items:center;justify-content:center;min-height:110px;border-radius:8px;background:var(--paper-2);color:var(--muted);font-size:12.5px;text-align:center;padding:10px}
+.shot figcaption{font-size:12px;color:var(--muted);padding:6px 4px 2px;overflow-wrap:anywhere}
+.gaps{display:grid;gap:10px}
+.gap{background:var(--sheet);border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:12px;padding:12px 16px}
+.gap.failed{border-left-color:var(--fail)}.gap.unverified{border-left-color:var(--warn)}.gap.waived{border-left-color:var(--waive)}
+.gap .gap-title{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650;margin:0 0 4px}
+.gap p{margin:0;font-size:14px;color:var(--ink-2)}
+.gap p b{color:var(--ink);font-weight:620}
+.recheck-box{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:grid;gap:12px}
+.recheck-row{display:grid;grid-template-columns:1fr;gap:4px}
+.recheck-row .why{font-size:13px;color:var(--muted)}
+.recheck-row code{font-family:var(--mono);font-size:12.5px;background:var(--paper-2);padding:7px 10px;border-radius:8px;overflow-wrap:anywhere;color:var(--ink)}
+.versions{margin-top:18px;width:100%;border-collapse:collapse;font-size:13px}
+.versions th{text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:650;padding:0 10px 6px 0;border-bottom:1px solid var(--line)}
+.versions td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:top;overflow-wrap:anywhere}
+.versions td.v{font-family:var(--mono);color:var(--ink);white-space:nowrap}
+.versions td.file{font-family:var(--mono);font-size:12px}
+.foot{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;font-size:12px;color:var(--muted)}
+@media (max-width:620px){.sheet{padding:34px 18px 56px}.verdict{grid-template-columns:1fr;padding:20px}.verdict-main .big{font-size:36px}.item-detail,.checks,.note-row,.waiver,.chips{margin-left:0}.item-head{flex-wrap:wrap}.item-id{padding-top:0}}
+@media print{:root{--paper:#fff;--paper-2:#f6f4ef;--sheet:#fff;--shadow:none}body{background:#fff;font-size:11.5px}.sheet{max-width:none;padding:0 8mm}.section{margin-top:26px;break-inside:avoid}.item,.verdict,.ev{break-inside:avoid}.hint{display:none}}
+</style>
+</head>
+<body>
+<main class="sheet">
+<header class="cover">
+  <div class="eyebrow"><span class="mark" aria-hidden="true">✓</span><span>WALKTHROUGH</span><span class="dot"></span><span class="ver">v3</span></div>
+  <h1>Cart totals &amp; tax display</h1>
+  <p class="goal">The checkout total applies tax with round-half-even rounding and shows the tax line in the order summary.</p>
+  <ul class="meta"><li>shop</li><li>Generated 2026-12-24 09:19 UTC</li><li>6 items</li><li>8 evidence</li><li>3 versions</li></ul>
+</header>
+
+<section class="verdict" aria-label="verdict">
+  <div class="verdict-main"><span class="big">5<span class="of"> / 6</span></span><span class="lead">of required items verified</span></div>
+  <div class="bar" role="img" aria-label="5 passed, 0 failed, 0 unverified, 1 waived"><span class="seg-passed" style="width:83.3%"></span><span class="seg-waived" style="width:16.7%"></span></div>
+  <ul class="legend">
+    <li><span class="swatch seg-passed"></span><b>5</b> passed</li>
+    <li><span class="swatch seg-failed"></span><b>0</b> failed</li>
+    <li><span class="swatch seg-unverified"></span><b>0</b> unverified</li>
+    <li><span class="swatch seg-waived"></span><b>1</b> waived</li>
+  </ul>
+  <div class="accepted "><span aria-hidden="true">✓</span><span><b>ACCEPTED</b> · Accepted by a human reviewer · v3 · ships now; a11y note tracked as follow-up</span></div>
+</section>
+
+<section class="section" id="checklist">
+  <div class="section-head"><span class="num">01</span><h2>Acceptance checklist</h2></div>
+  <p class="hint">Every item is written before work starts and passes only on a recorded check or a human sign-off. The model never certifies its own work.</p>
+  <ol class="items"><li class="item status-passed"><div class="item-head"><span class="item-id">w1</span><h3>Cart totals round half-cents with bankers’ rounding</h3><span class="pill passed">✓ passed</span></div><ul class="checks"><li><span class="check-dot "></span><code>$ pnpm vitest run src/cart</code></li></ul></li><li class="item status-passed"><div class="item-head"><span class="item-id">w2</span><h3>Tax helper handles 0% and 100% edge cases</h3><span class="pill passed">✓ passed</span></div><ul class="checks"><li><span class="check-dot "></span><code>$ pnpm vitest run src/tax</code></li></ul></li><li class="item status-passed"><div class="item-head"><span class="item-id">w3</span><h3>Order summary renders the tax line between subtotal and total</h3><span class="pill passed">✓ passed</span></div><ul class="checks"><li><span class="check-dot "></span><code>file src/checkout/OrderSummary.tsx ~ /taxLine/</code></li></ul></li><li class="item status-passed"><div class="item-head"><span class="item-id">w4</span><h3>Checkout page shows the tax line in a real browser</h3><span class="pill passed">✓ passed</span></div><p class="item-detail">Verified against the staging build at /checkout.</p><ul class="checks"><li><span class="check-dot "></span><code>manual: Open /checkout and confirm the tax line under Subtotal.</code></li></ul><div class="note-row"><span class="k">Confirmed by a human</span><span>2026-12-24 09:17 UTC — checked staging: tax line and total align</span></div></li><li class="item status-passed"><div class="item-head"><span class="item-id">w5</span><h3>Checkout end-to-end spec passes without console errors</h3><span class="pill passed">✓ passed</span></div><ul class="checks"><li><span class="check-dot "></span><code>$ pnpm playwright test checkout.spec.ts</code></li></ul></li><li class="item status-waived"><div class="item-head"><span class="item-id">w6</span><h3>Keyboard focus order is documented in the README</h3><span class="pill waived">– waived</span></div><p class="item-detail">Follow-up: accessibility notes ship in the next PR.</p><div class="waiver"><b>Waiver:</b> tracked as a11y follow-up in PR #482 · 2026-12-24 09:18 UTC</div></li></ol>
+</section>
+
+<section class="section" id="evidence">
+  <div class="section-head"><span class="num">02</span><h2>Evidence ledger</h2></div>
+  <p class="hint">Collected deterministically from committed tool results. No model judged these.</p>
+  <div class="ev-group"><h3>Terminal runs</h3><ul class="ev-list"><li><details class="ev"><summary><span class="cmd">$ pnpm vitest run src/cart</span><span class="exit">exit 0</span></summary><pre>✓ src/cart.test.ts (4 tests)
+ ✓ computes tax with round-half-even
+ ✓ rounds 3.135 to 3.14
+ Tests 4 passed (4)
+ Duration 412ms</pre></details></li><li><details class="ev"><summary><span class="cmd">$ pnpm vitest run src/tax</span><span class="exit">exit 0</span></summary><pre>✓ src/tax.test.ts (5 tests)
+ ✓ handles 0 percent
+ ✓ handles 100 percent
+ Tests 5 passed (5)</pre></details></li><li><details class="ev"><summary><span class="cmd">$ pnpm playwright test checkout.spec.ts</span><span class="exit">exit 0</span></summary><pre>Running 6 tests using 2 workers
+ ✓ opens the checkout page
+ ✓ renders the tax line under subtotal
+ ✓ total equals subtotal plus tax
+ ✓ keyboard tab order reaches Place order
+ 6 passed (7.4s)</pre></details></li></ul></div><div class="ev-group"><h3>Files changed</h3><ul class="ev-list"><li class="ev"><div style="display:flex;gap:10px;align-items:center"><span class="op">edit</span><span class="path">src/checkout/OrderSummary.tsx</span></div></li><li class="ev"><div style="display:flex;gap:10px;align-items:center"><span class="op">edit</span><span class="path">src/checkout/tax.ts</span></div></li><li class="ev"><div style="display:flex;gap:10px;align-items:center"><span class="op">edit</span><span class="path">src/checkout/tax.test.ts</span></div></li></ul></div><div class="ev-group"><h3>Screenshots</h3><ul class="shots"><li><figure class="shot"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NjAiIGhlaWdodD0iNjAwIiB2aWV3Qm94PSIwIDAgOTYwIDYwMCI+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI2MDAiIGZpbGw9IiNmM2VmZTYiLz4KICA8cmVjdCB4PSIyOCIgeT0iMjQiIHdpZHRoPSI5MDQiIGhlaWdodD0iNTUyIiByeD0iMTYiIGZpbGw9IiNmZmZkZjgiIHN0cm9rZT0iI2Q5Y2ZiYiIvPgogIDxyZWN0IHg9IjI4IiB5PSIyNCIgd2lkdGg9IjkwNCIgaGVpZ2h0PSI0NCIgcng9IjE2IiBmaWxsPSIjZWZlN2Q2Ii8+CiAgPGNpcmNsZSBjeD0iNTYiIGN5PSI0NiIgcj0iNiIgZmlsbD0iI2U1YTNhMyIvPjxjaXJjbGUgY3g9Ijc2IiBjeT0iNDYiIHI9IjYiIGZpbGw9IiNlN2M1NmYiLz48Y2lyY2xlIGN4PSI5NiIgY3k9IjQ2IiByPSI2IiBmaWxsPSIjOWRjZjlhIi8+CiAgPHJlY3QgeD0iMTI0IiB5PSIzNCIgd2lkdGg9IjQyMCIgaGVpZ2h0PSIyNCIgcng9IjEyIiBmaWxsPSIjZmZmZGY4IiBzdHJva2U9IiNkOWNmYmIiLz4KICA8dGV4dCB4PSIxNDQiIHk9IjUxIiBmb250LWZhbWlseT0idWktc2Fucy1zZXJpZixzeXN0ZW0tdWkiIGZvbnQtc2l6ZT0iMTMiIGZpbGw9IiM3YTcxNjAiPnNob3AubG9jYWwvY2hlY2tvdXQ8L3RleHQ+CiAgPHRleHQgeD0iNzIiIHk9IjEyNCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iMzAiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxYzE5MTUiPk9yZGVyIHN1bW1hcnk8L3RleHQ+CiAgPHJlY3QgeD0iNzIiIHk9IjE1OCIgd2lkdGg9IjUyMCIgaGVpZ2h0PSIzMzAiIHJ4PSIxNCIgZmlsbD0iI2ZhZjZlYyIgc3Ryb2tlPSIjZTRkYWM2Ii8+CiAgPHRleHQgeD0iMTAwIiB5PSIyMDQiIGZvbnQtZmFtaWx5PSJ1aS1zYW5zLXNlcmlmLHN5c3RlbS11aSIgZm9udC1zaXplPSIxNiIgZmlsbD0iIzRhNDQzOCI+Q2FudmFzIHRvdGUgw5cgMjwvdGV4dD4KICA8dGV4dCB4PSI1MjAiIHk9IjIwNCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1mYW1pbHk9InVpLW1vbm9zcGFjZSxNZW5sbyIgZm9udC1zaXplPSIxNiIgZmlsbD0iIzFjMTkxNSI+JDM4LjAwPC90ZXh0PgogIDxsaW5lIHgxPSIxMDAiIHkxPSIyMjYiIHgyPSI1NjQiIHkyPSIyMjYiIHN0cm9rZT0iI2U0ZGFjNiIvPgogIDx0ZXh0IHg9IjEwMCIgeT0iMjYyIiBmb250LWZhbWlseT0idWktc2Fucy1zZXJpZixzeXN0ZW0tdWkiIGZvbnQtc2l6ZT0iMTYiIGZpbGw9IiM0YTQ0MzgiPlN1YnRvdGFsPC90ZXh0PgogIDx0ZXh0IHg9IjUyMCIgeT0iMjYyIiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLE1lbmxvIiBmb250LXNpemU9IjE2IiBmaWxsPSIjMWMxOTE1Ij4kMzguMDA8L3RleHQ+CiAgPHRleHQgeD0iMTAwIiB5PSIzMDAiIGZvbnQtZmFtaWx5PSJ1aS1zYW5zLXNlcmlmLHN5c3RlbS11aSIgZm9udC1zaXplPSIxNiIgZmlsbD0iI2I0MjMxOCIgZm9udC13ZWlnaHQ9IjQwMCI+VGF4ICg4LjI1JSk8L3RleHQ+CiAgPHRleHQgeD0iNTIwIiB5PSIzMDAiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJ1aS1tb25vc3BhY2UsTWVubG8iIGZvbnQtc2l6ZT0iMTYiIGZpbGw9IiNiNDIzMTgiPuKAlCBtaXNzaW5nIOKAlDwvdGV4dD4KICA8bGluZSB4MT0iMTAwIiB5MT0iMzI0IiB4Mj0iNTY0IiB5Mj0iMzI0IiBzdHJva2U9IiNkOWNmYmIiIHN0cm9rZS1kYXNoYXJyYXk9IjQgNCIvPgogIDx0ZXh0IHg9IjEwMCIgeT0iMzcyIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFjMTkxNSI+VG90YWw8L3RleHQ+CiAgPHRleHQgeD0iNTIwIiB5PSIzNzQiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLHNlcmlmIiBmb250LXNpemU9IjI2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjYjQyMzE4Ij4kMzguMDA8L3RleHQ+CiAgPHJlY3QgeD0iMTAwIiB5PSI0MTQiIHdpZHRoPSIyMDAiIGhlaWdodD0iNDQiIHJ4PSIxMCIgZmlsbD0iI2JmYjM5YyIvPgogIDx0ZXh0IHg9IjIwMCIgeT0iNDQyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0idWktc2Fucy1zZXJpZixzeXN0ZW0tdWkiIGZvbnQtc2l6ZT0iMTUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZkZjgiPlBsYWNlIG9yZGVyPC90ZXh0PgogIDxyZWN0IHg9IjYzMiIgeT0iMTU4IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjE1MCIgcng9IjE0IiBmaWxsPSIjZmRlY2VhIiBzdHJva2U9IiNlZmI3YjAiLz4KICA8dGV4dCB4PSI2NTYiIHk9IjIwMCIgZm9udC1mYW1pbHk9InVpLXNhbnMtc2VyaWYsc3lzdGVtLXVpIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMS4yIiBmaWxsPSIjYjQyMzE4Ij5WMSDCtyBGQUlMRUQ8L3RleHQ+CiAgPHRleHQgeD0iNjU2IiB5PSIyMzYiIGZvbnQtZmFtaWx5PSJ1aS1zYW5zLXNlcmlmLHN5c3RlbS11aSIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzRhNDQzOCI+VGF4IGxpbmUgbWlzc2luZyBmcm9tIHN1bW1hcnk8L3RleHQ+CiAgPHRleHQgeD0iNjU2IiB5PSIyNjIiIGZvbnQtZmFtaWx5PSJ1aS1zYW5zLXNlcmlmLHN5c3RlbS11aSIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzRhNDQzOCI+VG90YWwgY2hhcmdlZCB3aXRob3V0IHRheDwvdGV4dD4KICA8dGV4dCB4PSI3MiIgeT0iNTQ4IiBmb250LWZhbWlseT0idWktc2Fucy1zZXJpZixzeXN0ZW0tdWkiIGZvbnQtc2l6ZT0iMTMiIGZpbGw9IiM3YTcxNjAiPmNhcHR1cmVkIGJ5IGRzaC1icm93c2VyIMK3IDEyODDDlzgwMCDihpIgOTYww5c2MDA8L3RleHQ+Cjwvc3ZnPg==" alt="checkout-before.png 1280×800" loading="lazy"><figcaption>checkout-before.png 1280×800 · 2026-12-24 09:16 UTC</figcaption></figure></li><li><figure class="shot"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NjAiIGhlaWdodD0iNjAwIiB2aWV3Qm94PSIwIDAgOTYwIDYwMCI+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI2MDAiIGZpbGw9IiNmM2VmZTYiLz4KICA8cmVjdCB4PSIyOCIgeT0iMjQiIHdpZHRoPSI5MDQiIGhlaWdodD0iNTUyIiByeD0iMTYiIGZpbGw9IiNmZmZkZjgiIHN0cm9rZT0iI2Q5Y2ZiYiIvPgogIDxyZWN0IHg9IjI4IiB5PSIyNCIgd2lkdGg9IjkwNCIgaGVpZ2h0PSI0NCIgcng9IjE2IiBmaWxsPSIjZWZlN2Q2Ii8+CiAgPGNpcmNsZSBjeD0iNTYiIGN5PSI0NiIgcj0iNiIgZmlsbD0iI2U1YTNhMyIvPjxjaXJjbGUgY3g9Ijc2IiBjeT0iNDYiIHI9IjYiIGZpbGw9IiNlN2M1NmYiLz48Y2lyY2xlIGN4PSI5NiIgY3k9IjQ2IiByPSI2IiBmaWxsPSIjOWRjZjlhIi8+CiAgPHJlY3QgeD0iMTI0IiB5PSIzNCIgd2lkdGg9IjQyMCIgaGVpZ2h0PSIyNCIgcng9IjEyIiBmaWxsPSIjZmZmZGY4IiBzdHJva2U9IiNkOWNmYmIiLz4KICA8dGV4dCB4PSIxNDQiIHk9IjUxIiBmb250LWZhbWlseT0idWktc2Fucy1zZXJpZixzeXN0ZW0tdWkiIGZvbnQtc2l6ZT0iMTMiIGZpbGw9IiM3YTcxNjAiPnNob3AubG9jYWwvY2hlY2tvdXQ8L3RleHQ+CiAgPHRleHQgeD0iNzIiIHk9IjEyNCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iMzAiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxYzE5MTUiPk9yZGVyIHN1bW1hcnk8L3RleHQ+CiAgPHJlY3QgeD0iNzIiIHk9IjE1OCIgd2lkdGg9IjUyMCIgaGVpZ2h0PSIzMzAiIHJ4PSIxNCIgZmlsbD0iI2ZhZjZlYyIgc3Ryb2tlPSIjZTRkYWM2Ii8+CiAgPHRleHQgeD0iMTAwIiB5PSIyMDQiIGZvbnQtZmFtaWx5PSJ1aS1zYW5zLXNlcmlmLHN5c3RlbS11aSIgZm9udC1zaXplPSIxNiIgZmlsbD0iIzRhNDQzOCI+Q2FudmFzIHRvdGUgw5cgMjwvdGV4dD4KICA8dGV4dCB4PSI1MjAiIHk9IjIwNCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1mYW1pbHk9InVpLW1vbm9zcGFjZSxNZW5sbyIgZm9udC1zaXplPSIxNiIgZmlsbD0iIzFjMTkxNSI+JDM4LjAwPC90ZXh0PgogIDxsaW5lIHgxPSIxMDAiIHkxPSIyMjYiIHgyPSI1NjQiIHkyPSIyMjYiIHN0cm9rZT0iI2U0ZGFjNiIvPgogIDx0ZXh0IHg9IjEwMCIgeT0iMjYyIiBmb250LWZhbWlseT0idWktc2Fucy1zZXJpZixzeXN0ZW0tdWkiIGZvbnQtc2l6ZT0iMTYiIGZpbGw9IiM0YTQ0MzgiPlN1YnRvdGFsPC90ZXh0PgogIDx0ZXh0IHg9IjUyMCIgeT0iMjYyIiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLE1lbmxvIiBmb250LXNpemU9IjE2IiBmaWxsPSIjMWMxOTE1Ij4kMzguMDA8L3RleHQ+CiAgPHRleHQgeD0iMTAwIiB5PSIzMDAiIGZvbnQtZmFtaWx5PSJ1aS1zYW5zLXNlcmlmLHN5c3RlbS11aSIgZm9udC1zaXplPSIxNiIgZmlsbD0iIzE3ODAzZCIgZm9udC13ZWlnaHQ9IjYwMCI+VGF4ICg4LjI1JSk8L3RleHQ+CiAgPHRleHQgeD0iNTIwIiB5PSIzMDAiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJ1aS1tb25vc3BhY2UsTWVubG8iIGZvbnQtc2l6ZT0iMTYiIGZpbGw9IiMxNzgwM2QiPiQzLjE0PC90ZXh0PgogIDxsaW5lIHgxPSIxMDAiIHkxPSIzMjQiIHgyPSI1NjQiIHkyPSIzMjQiIHN0cm9rZT0iI2Q5Y2ZiYiIgc3Ryb2tlLWRhc2hhcnJheT0iNCA0Ii8+CiAgPHRleHQgeD0iMTAwIiB5PSIzNzIiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLHNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMWMxOTE1Ij5Ub3RhbDwvdGV4dD4KICA8dGV4dCB4PSI1MjAiIHk9IjM3NCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iMjYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxNzgwM2QiPiQ0MS4xNDwvdGV4dD4KICA8cmVjdCB4PSIxMDAiIHk9IjQxNCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI0NCIgcng9IjEwIiBmaWxsPSIjMWY2ZjVjIi8+CiAgPHRleHQgeD0iMjAwIiB5PSI0NDIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJ1aS1zYW5zLXNlcmlmLHN5c3RlbS11aSIgZm9udC1zaXplPSIxNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI2ZmZmRmOCI+UGxhY2Ugb3JkZXI8L3RleHQ+CiAgPHJlY3QgeD0iNjMyIiB5PSIxNTgiIHdpZHRoPSIyNTYiIGhlaWdodD0iMTUwIiByeD0iMTQiIGZpbGw9IiNlNmY0ZWEiIHN0cm9rZT0iI2E3ZDhiNSIvPgogIDx0ZXh0IHg9IjY1NiIgeT0iMjAwIiBmb250LWZhbWlseT0idWktc2Fucy1zZXJpZixzeXN0ZW0tdWkiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxLjIiIGZpbGw9IiMxNzgwM2QiPlYyIMK3IFZFUklGSUVEPC90ZXh0PgogIDx0ZXh0IHg9IjY1NiIgeT0iMjM2IiBmb250LWZhbWlseT0idWktc2Fucy1zZXJpZixzeXN0ZW0tdWkiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM0YTQ0MzgiPlRheCBsaW5lIHByZXNlbnQsIHRvdGFsIG1hdGNoZXM8L3RleHQ+CiAgPHRleHQgeD0iNjU2IiB5PSIyNjIiIGZvbnQtZmFtaWx5PSJ1aS1zYW5zLXNlcmlmLHN5c3RlbS11aSIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzRhNDQzOCI+Um91bmQtaGFsZi1ldmVuOiAzLjEzNSDihpIgMy4xNDwvdGV4dD4KICA8dGV4dCB4PSI3MiIgeT0iNTQ4IiBmb250LWZhbWlseT0idWktc2Fucy1zZXJpZixzeXN0ZW0tdWkiIGZvbnQtc2l6ZT0iMTMiIGZpbGw9IiM3YTcxNjAiPmNhcHR1cmVkIGJ5IGRzaC1icm93c2VyIMK3IDEyODDDlzgwMCDihpIgOTYww5c2MDA8L3RleHQ+Cjwvc3ZnPg==" alt="checkout-after.png 1280×800" loading="lazy"><figcaption>checkout-after.png 1280×800 · 2026-12-24 09:18 UTC</figcaption></figure></li></ul></div>
+</section>
+
+<section class="section" id="gaps">
+  <div class="section-head"><span class="num">03</span><h2>Not verified &amp; open risks</h2></div>
+  <p class="hint">What is not green, stated plainly instead of left for the reader to guess.</p>
+  <div class="gaps"><div class="gap waived"><p class="gap-title">Waived — accepted without proof, on the record</p><p><b>w6</b> Keyboard focus order is documented in the README — tracked as a11y follow-up in PR #482</p></div></div>
+</section>
+
+<section class="section" id="recheck">
+  <div class="section-head"><span class="num">04</span><h2>How to re-verify</h2></div>
+  <div class="recheck-box">
+    <div class="recheck-row"><code>/walkthrough recheck</code><span class="why">Re-run every check and render a new version</span></div>
+    <div class="recheck-row"><code>/walkthrough export</code><span class="why">Copy the latest receipt to the workspace root</span></div>
+    <div class="recheck-row"><code>/walkthrough accept [note]</code><span class="why">Record a human acceptance of the latest version</span></div>
+  </div>
+  <table class="versions">
+    <thead><tr><th>v</th><th>Evidence ledger</th><th>passed</th><th>Generated</th></tr></thead>
+    <tbody><tr><td class="v">v3</td><td class="file">.dsh/walkthroughs/cart-totals-tax-display-6c0ffee0/v3/index.html</td><td>5/6</td><td>2026-12-24 09:19 UTC</td></tr><tr><td class="v">v2</td><td class="file">.dsh/walkthroughs/cart-totals-tax-display-6c0ffee0/v2/index.html</td><td>4/6</td><td>2026-12-24 09:16 UTC</td></tr><tr><td class="v">v1</td><td class="file">.dsh/walkthroughs/cart-totals-tax-display-6c0ffee0/v1/index.html</td><td>2/6</td><td>2026-12-24 09:14 UTC</td></tr></tbody>
+  </table>
+</section>
+
+<footer class="foot">
+  <span>Generated by dsh-walkthrough · deterministic · zero-LLM · no network</span>
+  <span>session 6c0ffee0</span>
+</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Walkthrough",
+    "description": "Turn a coding task into an acceptance walkthrough: acceptance items, deterministic evidence, a self-contained HTML receipt, and review notes that go straight back to the agent.",
+    "detail": "docs/DETAIL.md"
+  }
+}

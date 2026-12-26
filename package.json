@@ -1,0 +1,80 @@
+{
+  "name": "dsh-walkthrough",
+  "version": "0.1.0",
+  "description": "Turn a coding task into an acceptance walkthrough for DeepSeek Harness: acceptance items, deterministic evidence, a self-contained HTML receipt, and annotations that go straight back to the agent.",
+  "type": "module",
+  "license": "MIT",
+  "author": "liguanchen",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "src",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
+    "docs/preview.svg",
+    "README.md",
+    "README.zh.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "dsh",
+    "deepseek-harness",
+    "walkthrough",
+    "acceptance",
+    "deliverable",
+    "evidence",
+    "verification",
+    "review",
+    "artifact",
+    "zero-llm"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "^0.3.0-rc.2",
+    "@deepseek-ai/schemastery": "^3.20.0-alpha.1"
+  },
+  "scripts": {
+    "test": "node --test --import ./test-support/register.mjs",
+    "pack:check": "node scripts/pack-check.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YOMXXX/dsh-walkthrough.git"
+  },
+  "homepage": "https://github.com/YOMXXX/dsh-walkthrough#readme",
+  "bugs": {
+    "url": "https://github.com/YOMXXX/dsh-walkthrough/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
+    }
+  }
+}
