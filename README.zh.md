@@ -9,9 +9,9 @@
 [![zero-LLM](https://img.shields.io/badge/判定-zero--LLM-1f6f5c?style=flat-square)](#规则)
 [![license](https://img.shields.io/badge/license-MIT-7a7160?style=flat-square)](LICENSE)
 
-![dsh-walkthrough 预览](docs/preview.svg)
+![dsh-walkthrough 预览](https://raw.githubusercontent.com/YOMXXX/dsh-walkthrough/main/docs/preview.svg)
 
-▶ **[打开一页真实走查页](./docs/demo/cart-totals.html)** —— 由插件自己的渲染器基于合成会话生成（不含任何真实数据）。浅色/深色自适应、打印友好、单文件。
+▶ **[打开一页真实走查页](https://yomxxx.github.io/dsh-walkthrough/demo/cart-totals.html)** —— 由插件自己的渲染器基于合成会话生成（不含任何真实数据）。浅色/深色自适应、打印友好、单文件。源码：[`docs/demo/cart-totals.html`](docs/demo/cart-totals.html)。
 
 ---
 
