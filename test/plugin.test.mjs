@@ -16,13 +16,17 @@ function makeWorkspace(label) {
   return cwd
 }
 
-function setup({ cwd, config = {} }) {
+function setup({ cwd, config = {}, prompt = true }) {
   let state = initState(header({ cwd }), 0)
   const session = { id: SESSION_ID, header: header({ cwd }) }
   const tools = new Map()
   let commandDef = null
   let projectionDef = null
   const warnings = []
+  const promptSections = []
+  const promptService = {
+    section(definition) { promptSections.push(definition); return () => {} },
+  }
   const ctx = {
     logger: { warn: (...parts) => { warnings.push(parts.join(' ')) } },
     get(service) {
@@ -36,6 +40,7 @@ function setup({ cwd, config = {} }) {
       }
       if (service === 'workingDirectory') return { get: () => cwd }
       if (service === 'agents') return { get: () => ({ session }) }
+      if (service === 'systemPrompt') return prompt ? promptService : undefined
       return undefined
     },
     inject(deps, fn) {
@@ -50,7 +55,7 @@ function setup({ cwd, config = {} }) {
   }
   apply(ctx, config)
   const env = {
-    ctx, cwd, session, tools, warnings,
+    ctx, cwd, session, tools, warnings, promptSections,
     get command() { return commandDef },
     get projection() { return projectionDef },
     get state() { return state },
@@ -96,7 +101,7 @@ test('plugin metadata and projection registration', async () => {
   await Promise.resolve()
   assert.equal(env.warnings.length, 0)
   assert.equal(env.projection.key, 'walkthrough')
-  assert.equal(env.projection.stateVersion, 1)
+  assert.equal(env.projection.stateVersion, 2)
   assert.equal(env.projection.wire.summary, false)
   assert.equal(env.projection.wire.viewSchema.parse(env.view()).phase, 'plan')
   assert.equal(env.projection.stateSchema.parse(env.state).v, 1)
@@ -214,7 +219,7 @@ test('end-to-end: plan, evidence, render, review, accept, recheck, export', asyn
   assert.equal(exported.kind, 'success')
   assert.match(exported.text, new RegExp(`Exported v2 → walkthrough-${slug}\\.html`))
   const exportedHtml = readFileSync(path.join(cwd, `walkthrough-${slug}.html`), 'utf8')
-  assert.match(exportedHtml, /dsh-walkthrough 0\.1\.0/)
+  assert.match(exportedHtml, /dsh-walkthrough 0\.2\.0/)
 
   // 9. Status and help stay readable.
   const statusCommand = await env.runCommand('status', 58)
@@ -287,4 +292,101 @@ test('resolveConfig clamps and defaults', () => {
   assert.equal(clamped.defaultLang, 'auto')
   assert.equal(clamped.commandTimeoutMs, 500)
   assert.equal(clamped.outputDir, '.dsh/walkthroughs')
+})
+
+test('autoPrompt registers a concise system prompt section and respects off switches', async () => {
+  const cwd = makeWorkspace('prompt')
+  const env = setup({ cwd })
+  assert.equal(env.promptSections.length, 1)
+  const section = env.promptSections[0]
+  assert.equal(section.name, 'dsh-walkthrough:usage')
+  assert.match(section.text(), /walk_plan/)
+  assert.match(section.text(), /walk_render/)
+  await env.runCommand('off', 10)
+  assert.equal(section.text(), '')
+  await env.runCommand('on', 12)
+  assert.match(section.text(), /walk_plan/)
+
+  const silent = setup({ cwd, config: { autoPrompt: false } })
+  assert.equal(silent.promptSections.length, 0)
+  const missing = setup({ cwd, prompt: false })
+  assert.equal(missing.promptSections.length, 0)
+  assert.ok(missing.warnings.some((warning) => warning.includes('autoPrompt is skipped')))
+  const disabled = setup({ cwd, config: { enabled: false } })
+  assert.equal(disabled.promptSections.length, 1)
+  assert.equal(disabled.promptSections[0].text(), '')
+})
+
+test('exact evidence matches bind automatically and verbose status lists ev ids', async () => {
+  const cwd = makeWorkspace('bind')
+  const env = setup({ cwd })
+  env.appendEvent(user('Echo and README checks', 1))
+  const plan = await env.callTool('walk_plan', {
+    items: [
+      { statement: 'echo check', checks: [{ kind: 'command', run: 'echo hello-walkthrough' }] },
+      { statement: 'README check', checks: [{ kind: 'file-exists', path: 'README.md' }] },
+    ],
+  }, 10)
+  assert.equal(plan.error, null)
+  assert.deepEqual(env.view().items.map((item) => item.evidence), [[], []])
+
+  env.appendEvent(call('bash', { command: 'echo hello-walkthrough' }, 1, 20, 'bash-1'))
+  env.appendEvent(result('bash-1', 'hello-walkthrough\n[exit code: 0]', 1, 21))
+  env.appendEvent(call('edit', { file_path: 'README.md' }, 1, 22, 'edit-1'))
+  env.appendEvent(result('edit-1', 'edited', 1, 23))
+
+  assert.deepEqual(env.view().items[0].evidence, ['ev-21'])
+  assert.deepEqual(env.view().items[1].evidence, ['ev-23'])
+  const quiet = await env.callTool('walk_status', {}, 30)
+  assert.doesNotMatch(quiet.value.text, /Evidence ledger \(use these ev ids/)
+  const verbose = await env.callTool('walk_status', { verbose: true }, 32)
+  assert.match(verbose.value.text, /Evidence ledger \(use these ev ids with walk_record\):/)
+  assert.match(verbose.value.text, /ev-21\s+terminal\s+\$ echo hello-walkthrough/)
+  assert.match(verbose.value.text, /ev-23\s+diff\s+README\.md/)
+})
+
+test('version snapshots turn v1→v2→v3 differences into fixed and regressed items', async () => {
+  const cwd = makeWorkspace('version-delta')
+  const env = setup({ cwd })
+  env.appendEvent(user('Ship the demo README and changelog', 1))
+  const plan = await env.callTool('walk_plan', {
+    items: [
+      { statement: 'README exists', checks: [{ kind: 'file-exists', path: 'README.md' }] },
+      { statement: 'CHANGELOG exists', checks: [{ kind: 'file-exists', path: 'CHANGELOG.md' }] },
+    ],
+  }, 10)
+  assert.equal(plan.error, null)
+
+  const first = await env.callTool('walk_render', {}, 20)
+  assert.equal(first.error, null)
+  assert.equal(env.view().comparison, null)
+  assert.equal(env.view().counts.failed, 1)
+
+  writeFileSync(path.join(cwd, 'CHANGELOG.md'), '# Changelog\n')
+  const second = await env.callTool('walk_render', {}, 30)
+  assert.equal(second.error, null)
+  const comparison = env.view().comparison
+  assert.equal(comparison.from, 1)
+  assert.equal(comparison.to, 2)
+  assert.equal(comparison.summary.fixed, 1)
+  assert.equal(comparison.summary.regressed, 0)
+  assert.deepEqual(comparison.changes.map((change) => [change.id, change.kind]), [['w2', 'fixed']])
+  const parsedView = env.projection.wire.viewSchema.parse(env.view())
+  assert.equal(parsedView.comparison.summary.fixed, 1)
+  const parsedState = env.projection.stateSchema.parse(env.state)
+  assert.equal(parsedState.versions.at(-1).statuses.w2, 'passed')
+  const html = readFileSync(path.join(cwd, second.value.meta.file), 'utf8')
+  assert.match(html, /Change since the previous version/)
+  assert.match(html, /1<\/b> fixed/)
+  const snapshot = JSON.parse(readFileSync(path.join(cwd, second.value.meta.file, '..', 'walkthrough.json'), 'utf8'))
+  assert.equal(snapshot.comparison.to, 2)
+  assert.equal(snapshot.comparison.summary.fixed, 1)
+
+  rmSync(path.join(cwd, 'README.md'))
+  const third = await env.callTool('walk_render', {}, 40)
+  assert.equal(third.error, null)
+  assert.equal(env.view().comparison.from, 2)
+  assert.equal(env.view().comparison.to, 3)
+  assert.equal(env.view().comparison.summary.regressed, 1)
+  assert.deepEqual(env.view().comparison.changes.map((change) => [change.id, change.kind]), [['w1', 'regressed']])
 })

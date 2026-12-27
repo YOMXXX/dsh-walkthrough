@@ -3,7 +3,7 @@
 ## 1. Local checks
 
 ```sh
-npm test                 # 73 tests green, no dependencies
+npm test                 # 84 tests green, no dependencies
 npm run pack:check       # tarball whitelist: has index/client/src/locale/docs, leaks nothing
 node scripts/build-demo.mjs
 ```
@@ -29,7 +29,7 @@ npm view dsh-walkthrough version dist-tags.latest
 dsh plugin --profile web add dsh-walkthrough
 ```
 
-In a clean DSH 0.3.0-rc.2+ profile:
+In a clean DSH 0.3.0-rc.2+ or 0.4.0-rc.1+ profile:
 
 1. Enable the plugin; confirm four tools appear (`walk_plan`, `walk_record`, `walk_render`, `walk_status`) and `/walkthrough` is listed.
 2. Ask the agent to `walk_plan` two items (one with a `command` check, one `manual`), do the work, then `walk_render`. Confirm `v1/index.html` + `v1/walkthrough.json` exist under `.dsh/walkthroughs/` and open the page.

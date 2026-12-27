@@ -14,7 +14,14 @@ const COPY = {
     metaEvidence: 'evidence',
     metaItems: 'items',
     metaVersions: 'versions',
-    verdictLead: 'of required items verified',
+    verdictLead: 'of items verified',
+    compareTitle: 'Change since the previous version',
+    compareNone: 'No status changes since the previous version.',
+    compareFixed: 'fixed',
+    compareRegressed: 'regressed',
+    compareAdded: 'added',
+    compareRemoved: 'removed',
+    compareChanged: 'changed',
     passed: 'passed',
     failed: 'failed',
     unverified: 'unverified',
@@ -65,7 +72,14 @@ const COPY = {
     metaEvidence: '条证据',
     metaItems: '个验收项',
     metaVersions: '个版本',
-    verdictLead: '通过验收',
+    verdictLead: '项已通过',
+    compareTitle: '相对上一版的变化',
+    compareNone: '相对上一版没有状态变化。',
+    compareFixed: '修好',
+    compareRegressed: '回归',
+    compareAdded: '新增',
+    compareRemoved: '移除',
+    compareChanged: '变化',
     passed: '通过',
     failed: '未通过',
     unverified: '未验证',
@@ -203,6 +217,15 @@ h2{font-family:var(--serif);font-size:26px;line-height:1.2;font-weight:600;margi
 .versions td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:top;overflow-wrap:anywhere}
 .versions td.v{font-family:var(--mono);color:var(--ink);white-space:nowrap}
 .versions td.file{font-family:var(--mono);font-size:12px}
+.delta{margin-top:22px;background:var(--sheet);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;padding:14px 18px;box-shadow:var(--shadow)}
+.delta-title{margin:0 0 6px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:650}
+.delta-sum{margin:0;font-size:14px;color:var(--ink-2)}
+.delta-sum b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.delta-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.delta-list li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:13px}
+.delta-id{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.delta-move{font-size:12px;color:var(--ink-2);white-space:nowrap}
+.delta-text{color:var(--ink);overflow-wrap:anywhere}
 .foot{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;font-size:12px;color:var(--muted)}
 @media (max-width:620px){.sheet{padding:34px 18px 56px}.verdict{grid-template-columns:1fr;padding:20px}.verdict-main .big{font-size:36px}.item-detail,.checks,.note-row,.waiver,.chips{margin-left:0}.item-head{flex-wrap:wrap}.item-id{padding-top:0}}
 @media print{:root{--paper:#fff;--paper-2:#f6f4ef;--sheet:#fff;--shadow:none}body{background:#fff;font-size:11.5px}.sheet{max-width:none;padding:0 8mm}.section{margin-top:26px;break-inside:avoid}.item,.verdict,.ev{break-inside:avoid}.hint{display:none}}
@@ -360,6 +383,32 @@ function gapsSection(view, c) {
   return out.join('')
 }
 
+/** A compact, deterministic diff between the last two rendered snapshots. */
+function comparisonSection(comparison, view, c) {
+  if (comparison === null || comparison === undefined) return ''
+  const summary = comparison.summary ?? {}
+  const changes = Array.isArray(comparison.changes) ? comparison.changes : []
+  const statements = new Map((view.items ?? []).map((item) => [item.id, item.statement]))
+  const parts = [
+    [summary.fixed, c.compareFixed],
+    [summary.regressed, c.compareRegressed],
+    [summary.added, c.compareAdded],
+    [summary.removed, c.compareRemoved],
+  ].filter(([n]) => Number(n) > 0).map(([n, label]) => `<b>${escapeHtml(String(n))}</b> ${escapeHtml(label)}`)
+  if (Number(summary.changed) > 0) parts.push(`<b>${escapeHtml(String(summary.changed))}</b> ${escapeHtml(c.compareChanged)}`)
+  const rows = changes.map((change) => {
+    const from = change.from ? c[change.from] ?? change.from : '—'
+    const to = change.to ? c[change.to] ?? change.to : '—'
+    const statement = statements.get(change.id) ?? ''
+    return `<li><span class="delta-id">${escapeHtml(change.id)}</span><span class="delta-move">${escapeHtml(from)} → ${escapeHtml(to)}</span>${statement ? `<span class="delta-text">${escapeHtml(statement)}</span>` : ''}</li>`
+  }).join('')
+  return `<section class="delta" id="comparison">
+  <p class="delta-title">${escapeHtml(c.compareTitle)} · v${escapeHtml(String(comparison.from))} → v${escapeHtml(String(comparison.to))}</p>
+  <p class="delta-sum">${parts.length > 0 ? parts.join(' · ') : escapeHtml(c.compareNone)}</p>
+  ${changes.length > 0 ? `<ul class="delta-list">${rows}</ul>` : ''}
+</section>`
+}
+
 /**
  * Render the walkthrough page.
  * @param {object} view projection view (see project.js buildView)
@@ -401,6 +450,7 @@ export function renderWalkthrough(view, options = {}) {
 
   const langAttr = options.lang === 'zh' ? 'zh-CN' : 'en'
   const heading = c.kicker
+  const comparisonHtml = comparisonSection(view.comparison, view, c)
 
   return `<!DOCTYPE html>
 <html lang="${langAttr}">
@@ -408,7 +458,7 @@ export function renderWalkthrough(view, options = {}) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<meta name="generator" content="dsh-walkthrough ${escapeHtml(options.pkgVersion ?? '0.1.0')}">
+<meta name="generator" content="dsh-walkthrough ${escapeHtml(options.pkgVersion ?? '0.2.0')}">
 <meta name="dsh-walkthrough" content="v${escapeHtml(String(version))}">
 <title>${escapeHtml(title)} · ${escapeHtml(c.kicker)} v${escapeHtml(String(version))}</title>
 <style>${CSS}</style>
@@ -433,6 +483,8 @@ export function renderWalkthrough(view, options = {}) {
   </ul>
   ${acceptedRibbon}
 </section>
+
+${comparisonHtml}
 
 <section class="section" id="checklist">
   <div class="section-head"><span class="num">01</span><h2>${escapeHtml(c.checklist)}</h2></div>

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 — 2026-12-27
+
+An experience release: the plugin now shows up on its own, makes proof reachable, and tells the second review story.
+
+- **Auto-prompt guide** (`autoPrompt`, default `true`) — a compact system-prompt section tells the model to call `walk_plan` before verifiable work and `walk_render` before finishing. Pure Q&A is left alone; set it to `false` to stay silent.
+- **Empty-state CTA** — "Ask the agent to plan this task" sends one ready-made message; no slash command to remember. The collect phase promotes "Run checks & render receipt".
+- **Proof is visible** — passed items expand to show checks, results and linked evidence; the sidebar renders the evidence ledger that the view already carried. `walk_status verbose` lists `ev-N` ids so `walk_record` can reference them. Exact command/path matches now auto-link evidence to the matching check.
+- **One-click receipt** — "Open receipt" opens the current page in DSH's document preview; "Export HTML" runs `/walkthrough export`; every version chip opens its own page. A compact "Delivery walkthrough ready" card appears after a turn that rendered a receipt.
+- **Changes since v1** — each render stores a status snapshot; the receipt and sidebar show `fixed / regressed / added / removed / changed` against the previous version. Old snapshots are never rewritten.
+- **Honest states & copy** — the header chip distinguishes empty / failed / unverified / ready-to-accept / accepted; the Chinese verdict no longer says "通过验收" before acceptance.
+- **DSH 0.4.0-rc.1** — engine range now covers the `0.3.0` and `0.4.0` lines; client injection uses the `remote:commands` key required by the 0.4 service-key migration.
+- 84 tests, no runtime dependencies, zero telemetry.
+
 ## 0.1.0 — 2026-12-26
 
 First public release.

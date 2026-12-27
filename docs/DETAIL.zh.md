@@ -132,8 +132,8 @@ unverified   ← 其余
 
 ## 11. 兼容性
 
-- `engines.dsh: ^0.3.0-rc.2`。本机实测运行时为 `0.3.0-rc.5`。
-- 使用的宿主 API：`defineTool`（含 `output.render` / `output.presentationMeta` / `isConcurrencySafe`）、`sessionProjections.register`、`commands.register({recordInput 默认})`、`workingDirectory.get(session)`、`attachments.readImage(ref)`（可选）、客户端 `locale / slots / sessions / remote.commands / sidebarRightTabs`。
+- `engines.dsh: ^0.3.0-rc.2 || ^0.4.0-rc.1`。本机实测运行时为 `0.3.0-rc.5` 与 `0.4.0-rc.1`。
+- 使用的宿主 API：`defineTool`（含 `output.render` / `output.presentationMeta` / `isConcurrencySafe`）、`sessionProjections.register`、`commands.register({recordInput 默认})`、`workingDirectory.get(session)`、`attachments.readImage(ref)`（可选）、客户端 `locale / slots / sessions / remote:commands / sidebarRightTabs`（0.4 的关联服务键迁移）。
 - 不依赖 `appendPluginRecord`（官方限定仓库内 experimental 包使用），也不追加自定义事件。
 
 ## 12. 测试地图
@@ -156,3 +156,12 @@ unverified   ← 其余
 - 版本的 `counts` 在折叠时由当前文档重新推导，而不是信 meta；两者理论上一致，推导保证更稳。
 - 截图内嵌只在 `walk_render` / `/walkthrough recheck` 的宿主进程内进行，`/walkthrough export` 只是复制已渲染文件。
 - 关闭 `enabled` 后已注册的工具仍出现在工具表中，调用会得到明确的 disabled 错误；不会热移除注册。
+
+## 14. v0.2.0：默认触发、证据可见、版本对比
+
+- **autoPrompt**：Config `autoPrompt` 默认 `true`，用可选的 `ctx.get('systemPrompt').section({ name: 'dsh-walkthrough:usage', text: () => enabled() ? WALKTHROUGH_PROMPT : '' })` 注册一段简短使用指引；缺 service 时 warn 并跳过，关闭后不注入。
+- **版本快照**：`state.versions[i].statuses` 是每次 render/recheck 后的派生状态表（`snapshotStatuses`）；projection `stateVersion` 升为 2。`src/compare.js` 的 `compareVersions(prev, current)` 纯函数计算 `fixed / regressed / added / removed / changed`，wire view 带 `comparison`，回执 JSON 也增加可选 `comparison`。缺快照返回 `null`；旧快照语义是当时的最终状态，后续 confirm / waiver 不改写历史。
+- **证据自动绑定**：`bindEvidenceByExactMatch(doc, seq, record)` 只对 command 文本完全相同的 terminal 证据、或 path 完全相同的 file/diff 证据追加 `evidenceSeqs`；不做模糊匹配。`walk_status(verbose)` 末尾列最近 20 条 `ev-N` 摘要，`walk_record` 的 evidence 参数可用。
+- **客户端**：空态 CTA（`onNudge` → `session.prompt(queue)`）；passed 项可展开 checks / 详情 / linked evidence；`data.evidence` 渲染为可展开的 EvidenceList；Open receipt 用 `sidebarRight.openResource(receiptAddress(sessionId, latestFile))` 走 DSH 文档预览，Export 走 `/walkthrough export`；版本 chip 可点开旧版；`conversation.chat.turnTail` 在有回执且未验收时显示卡片（用 `props.openFile`）；chip 区分 empty / bad / warn / ready / accepted；`data.comparison` 在侧栏展示。
+- **文案**：中文裁决条从「通过验收」改为「项已通过」，验收态只由 acceptance ribbon / 胶囊表达；英文去掉与实际 total 不符的 required。
+- **测试**：新增 `test/compare.test.mjs`，plugin 覆盖 autoPrompt、自动绑定、verbose 证据、v1→v2→v3 对比；client 覆盖 chip 五态、receiptAddress、证据与对比渲染、CTA 与可展开行。共 84 个测试。

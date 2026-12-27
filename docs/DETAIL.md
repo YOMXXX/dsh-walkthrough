@@ -122,12 +122,20 @@ Evidence ids are `ev-<result-sequum>`; dedupe is by id; the fold keeps the lates
 
 ## 11. Compatibility & test map
 
-- `engines.dsh: ^0.3.0-rc.2`; built against DSH `0.3.0` APIs (`defineTool` with `output.render` / `presentationMeta` / `isConcurrencySafe`, projection `register`, `commands.register`, optional `attachments.readImage`, client `slots` / `locale` / `sessions` / `remote.commands` / `sidebarRightTabs`).
+- `engines.dsh: ^0.3.0-rc.2 || ^0.4.0-rc.1`; built against DSH `0.3.0` / `0.4.0` APIs (`defineTool` with `output.render` / `presentationMeta` / `isConcurrencySafe`, projection `register`, `commands.register`, optional `attachments.readImage`, client `slots` / `locale` / `sessions` / `remote:commands` / `sidebarRightTabs`). Tested on `0.3.0-rc.5` and `0.4.0-rc.1`.
 - No `appendPluginRecord` and no custom events.
-- Tests: `items`, `evidence`, `checks`, `markdown`, `project`, `render`, `store`, `plugin` (fake-host end-to-end), `client` — 72 cases via `node --test --import ./test-support/register.mjs`.
+- Tests: `items`, `evidence`, `checks`, `markdown`, `project`, `render`, `store`, `plugin` (fake-host end-to-end), `client`, `compare` — 84 cases via `node --test --import ./test-support/register.mjs`.
 
 ## 12. Known trade-offs
 
 - `walk_render` outcomes travel through `tool/result.meta`; if a future host stops persisting meta, switch to the recheck text-line channel.
 - Version counts are re-derived from the folded document rather than trusted from meta.
 - `enabled: false` leaves tools registered (calls return a clear disabled error) instead of hot-unregistering.
+
+## 13. v0.2.0 additions
+
+- **autoPrompt** (default `true`) registers the optional `systemPrompt` section `dsh-walkthrough:usage`; its text function returns an empty string when the runtime is disabled. A missing `systemPrompt` service warns and is skipped.
+- **Version snapshots**: every render/recheck stores `state.versions[i].statuses` (`snapshotStatuses`); projection `stateVersion` is 2. The pure `compareVersions(prev, current)` in `src/compare.js` computes `fixed / regressed / added / removed / changed`; the wire view and optional `walkthrough.json.comparison` carry it. Missing snapshots yield `null`; historical snapshots are never rewritten by later confirmations.
+- **Evidence binding**: `bindEvidenceByExactMatch` links a terminal record only when its command text equals a command check's `run`, and a file/diff record only when its path equals a file check's `path`. `walk_status(verbose)` lists the latest 20 `ev-N` records so `walk_record` can reference them.
+- **Client**: empty-state nudge CTA; expandable passed items with checks/evidence; evidence ledger from the existing view data; Open receipt via `sidebarRight.openResource(receiptAddress(...))`; Export via `/walkthrough export`; clickable version chips; a `conversation.chat.turnTail` "walkthrough ready" card using the slot's `openFile`; five chip states; the sidebar `comparison` block.
+- **Copy**: the Chinese verdict is now neutral (`项已通过`); acceptance stays on the acceptance ribbon/chip only. Added `test/compare.test.mjs` and new plugin/client/version-delta coverage — 84 tests.

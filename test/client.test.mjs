@@ -37,7 +37,7 @@ const VIEW = {
 
 test('client module registers with the expected identity and injects', () => {
   assert.equal(definition.id, 'dsh-walkthrough')
-  assert.deepEqual(client.inject, ['slots', 'locale', 'sessions', 'remote', 'remote.commands'])
+  assert.deepEqual(client.inject, ['slots', 'locale', 'sessions', 'remote', 'remote:commands'])
   assert.equal(typeof client.apply, 'function')
 })
 
@@ -149,4 +149,76 @@ test('the client bundle stays loadable and has no top-level imports', async () =
   assert.equal(/^\s*import\s/m.test(source), false)
   assert.equal(/^\s*export\s/m.test(source), false)
   assert.match(source, /window\.__ModuleLoader__\.load\(/)
+})
+
+test('chip tone tracks acceptance and the five visible states', () => {
+  const { chipTone } = client.__test
+  const allPassed = VIEW.items.map((item) => ({ ...item, status: 'passed' }))
+  const base = { ...VIEW, items: allPassed, counts: { passed: 4, failed: 0, unverified: 0, waived: 0, total: 4 } }
+  assert.equal(chipTone({ ...VIEW, items: [], counts: { passed: 0, failed: 0, unverified: 0, waived: 0, total: 0 } }), 'empty')
+  assert.equal(chipTone(VIEW), 'bad')
+  assert.equal(chipTone({ ...base, acceptance: null }), 'ready')
+  assert.equal(chipTone({ ...base, acceptance: { version: 2, current: true } }), 'accepted')
+  assert.equal(chipTone({ ...base, acceptance: { version: 1, current: false } }), 'ready')
+  assert.equal(chipTone({ ...base, counts: { ...base.counts, passed: 3, unverified: 1 }, items: VIEW.items }), 'warn')
+})
+
+test('receiptAddress uses the DSH workspace-file address grammar', () => {
+  const { receiptAddress } = client.__test
+  assert.equal(
+    receiptAddress('s 1', '.dsh/walkthroughs/x y/v1/index.html'),
+    'dsh-resource://file/session/s%201/.dsh/walkthroughs/x%20y/v1/index.html',
+  )
+  assert.equal(
+    receiptAddress('sid', '.dsh\\walkthroughs\\demo\\v1\\index.html'),
+    'dsh-resource://file/session/sid/.dsh/walkthroughs/demo/v1/index.html',
+  )
+})
+
+test('comparison, evidence and empty-state CTA render in the review surface', () => {
+  const { comparisonParts, EvidenceList, ComparisonBlock, PanelView, DICT } = client.__test
+  const t = (key) => DICT.en[key]
+  assert.deepEqual(comparisonParts({ summary: { fixed: 2, regressed: 1, added: 0, removed: 0, changed: 0 } }, t), ['2 fixed', '1 regressed'])
+  const evidence = [{ id: 'ev-9', kind: 'terminal', command: 'npm test', exitCode: 0, excerpt: '12 passed', summary: 'npm test' }]
+  const evidenceTree = EvidenceList({ evidence, t })
+  const evidenceJson = JSON.stringify(evidenceTree, (key, value) => (typeof value === 'function' ? '[fn]' : value))
+  assert.match(evidenceJson, /Evidence ledger \(1\)/)
+  assert.match(evidenceJson, /ev-9/)
+  assert.match(evidenceJson, /12 passed/)
+
+  const comparisonTree = ComparisonBlock({
+    comparison: { from: 1, to: 2, summary: { fixed: 2, regressed: 1, added: 0, removed: 0, changed: 0 }, changes: [{ id: 'w1', from: 'failed', to: 'passed', kind: 'fixed' }] },
+    t,
+    items: VIEW.items,
+  })
+  const comparisonJson = JSON.stringify(comparisonTree, (key, value) => (typeof value === 'function' ? '[fn]' : value))
+  assert.match(comparisonJson, /v1 → v2/)
+  assert.match(comparisonJson, /2 fixed/)
+  assert.match(comparisonJson, /w1/)
+
+  const emptyTree = PanelView({
+    data: { ...VIEW, items: [], counts: { passed: 0, failed: 0, unverified: 0, waived: 0, total: 0 } },
+    t,
+    sessionId: 's',
+    onSendBack: async () => ({ ok: true }),
+    onCommand: async () => ({ ok: true, text: '' }),
+    onNudge: async () => ({ ok: true }),
+  })
+  const emptyJson = JSON.stringify(emptyTree, (key, value) => (typeof value === 'function' ? '[fn]' : value))
+  assert.match(emptyJson, /Ask the agent to plan this task/)
+  assert.match(emptyJson, /See an example receipt/)
+})
+
+test('a passed item exposes a disclosure control and an evidence link', () => {
+  const { ItemRow, DICT } = client.__test
+  const t = (key) => DICT.en[key]
+  const item = {
+    id: 'w1', statement: 'Tests pass', status: 'passed', required: true,
+    checks: [{ kind: 'command', run: 'npm test' }], checkDetail: 'exit 0', evidence: ['ev-9'], notes: [],
+  }
+  const tree = ItemRow({ item, t, evidenceById: new Map([['ev-9', { id: 'ev-9', kind: 'terminal', command: 'npm test', summary: 'npm test' }]]) })
+  const json = JSON.stringify(tree, (key, value) => (typeof value === 'function' ? '[fn]' : value))
+  assert.match(json, /dsw-item-toggle/)
+  assert.match(json, /"aria-expanded":false/)
+  assert.match(json, /ev-9 · \$ npm test/)
 })

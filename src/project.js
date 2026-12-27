@@ -15,12 +15,15 @@ import {
   applyOutcomes,
   applyPlan,
   applyRecord,
+  bindEvidenceByExactMatch,
   countStatuses,
   emptyDoc,
   isDocVerb,
   parseCommand,
+  snapshotStatuses,
   statusOf,
 } from './items.js'
+import { compareVersions } from './compare.js'
 import { parseRecheckText } from './markdown.js'
 import { collapse, oneLine, truncate } from './text.js'
 
@@ -74,7 +77,7 @@ function seedFromPrompt(doc, text) {
   }
 }
 
-function applyRenderMeta(state, meta, at) {
+function applyRenderMeta(state, meta, at, seq) {
   if (!isRecord(meta) || typeof meta.v !== 'number' || typeof meta.file !== 'string') return state
   const doc = applyOutcomes(state.doc, meta.outcomes ?? {}, at)
   const counts = countStatuses(doc.items)
@@ -84,6 +87,8 @@ function applyRenderMeta(state, meta, at) {
     at,
     file: truncate(meta.file, 300),
     counts,
+    statuses: snapshotStatuses(doc.items),
+    ...(typeof seq === 'number' && Number.isFinite(seq) ? { seq } : {}),
     ...(typeof meta.note === 'string' && meta.note !== '' ? { note: truncate(collapse(meta.note), 200) } : {}),
   }
   const versions = state.versions.slice()
@@ -120,7 +125,7 @@ function applyCommandDone(state, pending, event) {
     const counts = countStatuses(doc.items)
     const versions = state.versions.slice()
     const index = versions.findIndex((entry) => entry.v === parsed.version)
-    const record = { v: parsed.version, at, file: parsed.file, counts }
+    const record = { v: parsed.version, at, file: parsed.file, counts, statuses: snapshotStatuses(doc.items), seq: num(event.seq) }
     if (index >= 0) versions[index] = record
     else versions.push(record)
     return {
@@ -195,7 +200,7 @@ export function applyEvent(state, event) {
         return { ...next, doc: result.doc }
       }
       if (call.name === 'walk_render') {
-        return applyRenderMeta(next, data.meta, at)
+        return applyRenderMeta(next, data.meta, at, event.seq)
       }
       return next
     }
@@ -203,9 +208,11 @@ export function applyEvent(state, event) {
     const record = extractEvidence(call, event)
     if (record === null) return next
     const evidence = pushEvidence(next.evidence, record)
+    const doc = bindEvidenceByExactMatch(next.doc, record.seq, record)
     return {
       ...next,
       evidence,
+      doc,
       stats: evidence.length === next.evidence.length ? next.stats : { ...next.stats, evidence: next.stats.evidence + 1 },
     }
   }
@@ -298,6 +305,11 @@ function buildView(state, mask) {
       current: latest !== null && doc.acceptance.version === latest.v,
     }
   const failedRequired = items.some((item) => item.required && item.status === 'failed')
+  const previousVersion = state.versions.length > 1 ? state.versions[state.versions.length - 2] : null
+  const latestVersion = state.versions.length > 0 ? state.versions[state.versions.length - 1] : null
+  const comparison = previousVersion === null || latestVersion === null
+    ? null
+    : compareVersions(previousVersion, latestVersion)
   return {
     v: 1,
     title: mask(doc.title),
@@ -309,6 +321,7 @@ function buildView(state, mask) {
     acceptance,
     latestVersion: latest === null ? 0 : latest.v,
     latestFile: latest === null ? '' : latest.file,
+    comparison,
     canAccept: latest !== null && !failedRequired,
     phase: items.length === 0 ? 'plan' : latest === null ? 'collect' : 'review',
     updatedAt: state.updatedAt,

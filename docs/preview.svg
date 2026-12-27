@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-label="dsh-walkthrough preview: a verdict card with five of six acceptance items verified, an acceptance checklist with pass, waived and failed pills, and an evidence ledger.">
+  <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-label="dsh-walkthrough preview: a verdict card with five of six acceptance items verified, an acceptance checklist with pass and waived pills, and an evidence ledger.">
   <defs>
     <radialGradient id="glowA" cx="12%" cy="-8%" r="70%">
       <stop offset="0" stop-color="#1f6f5c" stop-opacity=".38"/>
@@ -33,7 +33,7 @@
   <g transform="translate(70 84)">
     <rect x="0" y="0" width="30" height="30" rx="8" fill="url(#pill)"/>
     <path d="M8.5 15.6l4.2 4.2 8-9.4" fill="none" stroke="#0e1f19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="42" y="21" class="sans kicker" fill="#4fb79c">DSH-WALKTHROUGH · v0.1.0</text>
+    <text x="42" y="21" class="sans kicker" fill="#4fb79c">DSH-WALKTHROUGH · v0.2.0</text>
 
     <text x="0" y="100" class="serif ink" font-size="48" font-weight="700" letter-spacing="-0.6">Diff review tells you</text>
     <text x="0" y="156" class="serif ink" font-size="48" font-weight="700" letter-spacing="-0.6">what changed.</text>
@@ -116,12 +116,12 @@
 
         <g transform="translate(0 132)">
           <rect x="0" y="0" width="460" height="58" rx="13" fill="#22201c" stroke="#34312b"/>
-          <rect x="0" y="6" width="4" height="46" rx="2" fill="#ff8a7a"/>
+          <rect x="0" y="6" width="4" height="46" rx="2" fill="#3fbf8f"/>
           <text x="18" y="24" class="mono" font-size="11" fill="#9c9483">w5</text>
           <text x="46" y="24" font-size="14.5" fill="#f2eee3" font-weight="600">E2E spec has no console errors</text>
-          <text x="46" y="44" class="mono" font-size="11.5" fill="#ff9f93">exit 1: console error on /checkout</text>
-          <rect x="386" y="18" width="60" height="22" rx="11" fill="#3a1915"/>
-          <text x="416" y="33" font-size="11" fill="#ff8a7a" text-anchor="middle" font-weight="600">✕ failed</text>
+          <text x="46" y="44" class="mono" font-size="11.5" fill="#9c9483">exit 0: 6 tests passed</text>
+          <rect x="382" y="18" width="64" height="22" rx="11" fill="#14301f"/>
+          <text x="414" y="33" font-size="11" fill="#5fd08a" text-anchor="middle" font-weight="600">✓ passed</text>
         </g>
 
         <g transform="translate(0 198)">
