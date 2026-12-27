@@ -72,6 +72,35 @@ window.__ModuleLoader__.load({
         acceptWithGaps: 'Unverified items will be recorded as gaps against this acceptance.',
         nothingToAccept: 'Nothing to accept yet.',
         close: 'Close',
+        askAgent: 'Ask the agent to plan this task',
+        askingAgent: 'Asking the agent…',
+        agentAsked: 'Asked the agent. The checklist appears here after walk_plan.',
+        askAgentFailed: 'Could not ask the agent: ',
+        sample: 'See an example receipt',
+        renderFirst: 'Run checks & render receipt',
+        evidenceTitle: 'Evidence ledger',
+        evidenceNone: 'No tool evidence captured yet.',
+        evidenceMore: 'more — show all',
+        openReceipt: 'Open receipt',
+        exportReceipt: 'Export HTML',
+        exporting: 'Exporting…',
+        exportFailed: 'Export failed: ',
+        openReceiptFailed: 'Could not open the receipt.',
+        compareTitle: 'Change since the previous version',
+        compareNone: 'No status changes since the previous version.',
+        compareFixed: 'fixed',
+        compareRegressed: 'regressed',
+        compareAdded: 'added',
+        compareRemoved: 'removed',
+        compareChanged: 'changed',
+        tailTitle: 'Delivery walkthrough ready',
+        tailReview: 'Review',
+        tailOpen: 'Open receipt',
+        chipAccepted: 'accepted',
+        chipReady: 'ready to accept',
+        chipFailed: 'failed',
+        chipUnverified: 'unverified',
+        showDetails: 'Show details',
       },
       zh: {
         tab: '交付走查',
@@ -126,6 +155,35 @@ window.__ModuleLoader__.load({
         acceptWithGaps: '本次验收会把未验证项作为已知缺口记录在案。',
         nothingToAccept: '暂时没有可验收的版本。',
         close: '关闭',
+        askAgent: '让 Agent 规划验收清单',
+        askingAgent: '已请求 Agent…',
+        agentAsked: '已发给 Agent：等它用 walk_plan 立验收项，清单就会出现在这里。',
+        askAgentFailed: '无法请求 Agent：',
+        sample: '查看示例回执',
+        renderFirst: '运行检查并生成回执',
+        evidenceTitle: '证据台账',
+        evidenceNone: '还没有采集到工具证据。',
+        evidenceMore: '条 — 查看全部',
+        openReceipt: '打开走查页',
+        exportReceipt: '导出 HTML',
+        exporting: '导出中…',
+        exportFailed: '导出失败：',
+        openReceiptFailed: '无法打开走查页。',
+        compareTitle: '相对上一版的变化',
+        compareNone: '相对上一版没有状态变化。',
+        compareFixed: '修好',
+        compareRegressed: '回归',
+        compareAdded: '新增',
+        compareRemoved: '移除',
+        compareChanged: '变化',
+        tailTitle: '交付走查已就绪',
+        tailReview: '审阅',
+        tailOpen: '打开回执',
+        chipAccepted: '已验收',
+        chipReady: '待验收',
+        chipFailed: '未通过',
+        chipUnverified: '未验证',
+        showDetails: '展开详情',
       },
     }
 
@@ -218,6 +276,38 @@ window.__ModuleLoader__.load({
       return false
     }
 
+    const SAMPLE_URL = 'https://yomxxx.github.io/dsh-walkthrough/demo/cart-totals.html'
+    const PLAN_NUDGE = '请先用 walk_plan 为这个任务立 2–5 条可验收的条目，每项尽量带确定性检查；完成后 walk_render。'
+
+    /** The DSH document-preview address for a workspace-relative receipt path. */
+    function receiptAddress(sessionId, relPath) {
+      const normalized = String(relPath ?? '').replace(/\\/g, '/').replace(/^(?:\.\/)+/, '')
+      const encoded = normalized.split('/').map((part) => encodeURIComponent(part).replace(/%3A/gi, ':')).join('/')
+      return `dsh-resource://file/session/${encodeURIComponent(String(sessionId ?? ''))}/${encoded}`
+    }
+
+    function revealEvidence(id) {
+      if (typeof document === 'undefined') return
+      try {
+        const node = document.getElementById(`dsw-ev-${id}`)
+        if (node === null) return
+        if ('open' in node) node.open = true
+        if (typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'nearest' })
+      } catch { /* evidence may not be on screen */ }
+    }
+
+    function comparisonParts(comparison, t) {
+      const summary = comparison?.summary
+      if (summary === null || summary === undefined) return []
+      return [
+        [summary.fixed, t('compareFixed')],
+        [summary.regressed, t('compareRegressed')],
+        [summary.added, t('compareAdded')],
+        [summary.removed, t('compareRemoved')],
+        [summary.changed, t('compareChanged')],
+      ].filter(([n]) => Number(n) > 0).map(([n, label]) => `${n} ${label}`)
+    }
+
     /* ------------------------------ styles ------------------------------ */
 
     const CSS = `
@@ -225,9 +315,11 @@ window.__ModuleLoader__.load({
 .dsw-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:99px;border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.1));background:var(--dsw-alias-bg-layer-2,transparent);color:var(--dsw-alias-label-primary,inherit);font-size:12px;cursor:pointer;white-space:nowrap}
 .dsw-chip:hover{border-color:var(--dsw-alias-brand-primary,#1f6f5c)}
 .dsw-chip .n{font-variant-numeric:tabular-nums;font-weight:650}
-.dsw-chip .dot{width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-state-success-primary,#17803d)}
+.dsw-chip .dot{width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-label-tertiary,#9a9285)}
 .dsw-chip .dot.warn{background:var(--dsw-alias-state-warn-primary,#a15c07)}
 .dsw-chip .dot.bad{background:var(--dsw-alias-state-error-primary,#b42318)}
+.dsw-chip .dot.ready{background:var(--dsw-alias-brand-primary,#1f6f5c)}
+.dsw-chip .dot.accepted{background:var(--dsw-alias-state-success-primary,#17803d)}
 .dsw-head{display:flex;flex-direction:column;gap:4px}
 .dsw-title{font-family:var(--dsw-font-family-serif,"Iowan Old Style","Songti SC",Georgia,serif);font-size:19px;font-weight:620;line-height:1.25;margin:0;letter-spacing:-.005em}
 .dsw-goal{margin:0;color:var(--dsw-alias-label-secondary,#6b6355);font-size:12.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -285,41 +377,136 @@ window.__ModuleLoader__.load({
 .dsw-versions{display:flex;flex-wrap:wrap;gap:5px}
 .dsw-ver{font-family:var(--dsw-font-family-mono,ui-monospace,Menlo,monospace);font-size:10.5px;padding:1px 7px;border-radius:99px;border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.1));color:var(--dsw-alias-label-secondary,#6b6355)}
 .dsw-ver.cur{border-color:var(--dsw-alias-brand-primary,#1f6f5c);color:var(--dsw-alias-brand-primary,#1f6f5c)}
+.dsw-verbutton{background:none;cursor:pointer}
 .dsw-foot{font-size:10.5px;color:var(--dsw-alias-label-secondary,#6b6355);line-height:1.45;padding-top:4px}
 .dsw-tab-title{display:inline-flex;align-items:center;gap:5px;font-size:12px}
 .dsw-overlay{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;background:rgba(0,0,0,.28)}
 .dsw-overlay-card{width:min(420px,94vw);height:100%;background:var(--dsw-alias-bg-base,#fffdf8);color:var(--dsw-alias-label-primary,#1c1915);box-shadow:-12px 0 40px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden}
 .dsw-overlay-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.08));font-weight:600}
+.dsw-item-toggle{appearance:none;border:0;background:none;padding:0;margin:0;color:inherit;font:inherit;text-align:left;flex:1;min-width:0;display:flex;align-items:flex-start;gap:4px;cursor:pointer}
+.dsw-caret{flex:none;width:12px;color:var(--dsw-alias-label-secondary,#6b6355);font-size:10px;padding-top:3px}
+.dsw-evidence{display:flex;flex-direction:column;gap:6px}
+.dsw-ev{border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.1));border-radius:9px;padding:5px 8px;font-size:11.5px}
+.dsw-ev summary{cursor:pointer;display:flex;gap:6px;align-items:baseline;min-width:0}
+.dsw-evkind{flex:none;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dsw-alias-label-secondary,#6b6355)}
+.dsw-evsum{overflow-wrap:anywhere}
+.dsw-evbody{padding:6px 0 2px;display:flex;flex-direction:column;gap:4px}
+.dsw-evbody pre{margin:0;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--dsw-alias-bg-layer-2,rgba(0,0,0,.04));padding:6px;border-radius:6px;font-size:10.5px}
+.dsw-evbody .dsw-note{margin:0}
+.dsw-evlink{appearance:none;border:0;background:none;padding:0;color:var(--dsw-alias-brand-primary,#1f6f5c);font-size:11px;text-align:left;cursor:pointer;text-decoration:underline;overflow-wrap:anywhere}
+.dsw-evlinks{display:flex;flex-direction:column;gap:2px;margin:6px 0 0 24px}
+.dsw-link{appearance:none;border:0;background:none;padding:0;color:var(--dsw-alias-brand-primary,#1f6f5c);font-size:11.5px;cursor:pointer;text-align:left;text-decoration:underline}
+.dsw-actionrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dsw-delta{border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.1));border-left:3px solid var(--dsw-alias-brand-primary,#1f6f5c);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.dsw-delta-title{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dsw-alias-label-secondary,#6b6355);font-weight:650}
+.dsw-delta-sum{font-size:11.5px;color:var(--dsw-alias-label-secondary,#6b6355)}
+.dsw-delta-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:11.5px}
+.dsw-delta-list li{display:flex;flex-wrap:wrap;gap:3px 6px;align-items:baseline}
+.dsw-delta-id{font-family:var(--dsw-font-family-mono,ui-monospace,Menlo,monospace);font-size:10.5px;color:var(--dsw-alias-label-secondary,#6b6355)}
+.dsw-tail{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.12));border-left:3px solid var(--dsw-alias-brand-primary,#1f6f5c);border-radius:12px;padding:10px 12px;font-size:12px}
+.dsw-tail-title{font-weight:650}
+.dsw-tail-actions{display:flex;gap:6px;margin-left:auto}
 `
 
     /* ----------------------------- views ------------------------------ */
 
+    function chipTone(data) {
+      const counts = data.counts ?? EMPTY.counts
+      if (data.items.length === 0) return 'empty'
+      if (data.acceptance !== null && data.acceptance !== undefined && data.acceptance.current !== false) return 'accepted'
+      if (counts.failed > 0) return 'bad'
+      if (counts.unverified > 0) return 'warn'
+      return 'ready'
+    }
+
     function ChipView(props) {
-      const { data, t, native } = props
+      const { data, t } = props
       const counts = data.counts
-      const tone = counts.failed > 0 ? 'bad' : counts.unverified > 0 ? 'warn' : ''
+      const tone = chipTone(data)
       const label = data.items.length === 0
         ? t('tab')
         : `${counts.passed}/${counts.total}`
+      const suffix = data.items.length === 0
+        ? null
+        : tone === 'accepted' ? t('chipAccepted')
+          : tone === 'bad' ? t('chipFailed')
+            : tone === 'warn' ? t('chipUnverified')
+              : t('chipReady')
       return h('button', {
         type: 'button',
         className: 'dsw-chip',
         title: data.items.length === 0 ? t('chipEmpty') : t('chipTitle'),
         onClick: props.onOpen,
       },
-        h('span', { className: `dot ${tone}`, 'aria-hidden': true }),
+        h('span', { className: `dot ${tone === 'empty' ? 'empty' : tone}`, 'aria-hidden': true }),
         h('span', { className: 'n' }, label),
-        data.items.length > 0 ? h('span', null, t('tab')) : null,
+        suffix !== null ? h('span', null, suffix) : null,
       )
     }
 
-    function ItemRow({ item, t }) {
+    function evidenceSummary(entry) {
+      if (entry === null || typeof entry !== 'object') return ''
+      if (entry.kind === 'terminal') return `$ ${entry.command ?? entry.summary ?? ''}`
+      return entry.summary ?? entry.path ?? entry.id ?? ''
+    }
+
+    function EvidenceEntry({ entry }) {
+      const meta = [
+        entry.id,
+        typeof entry.exitCode === 'number' ? `exit ${entry.exitCode}` : '',
+        entry.path,
+      ].filter(Boolean).join(' · ')
+      return h('details', { className: 'dsw-ev', id: `dsw-ev-${entry.id}` },
+        h('summary', null,
+          h('span', { className: 'dsw-evkind' }, entry.kind),
+          h('span', { className: 'dsw-evsum' }, evidenceSummary(entry)),
+        ),
+        h('div', { className: 'dsw-evbody' },
+          meta !== '' ? h('div', { className: 'dsw-note' }, meta) : null,
+          typeof entry.excerpt === 'string' && entry.excerpt !== '' ? h('pre', null, entry.excerpt) : null,
+        ),
+      )
+    }
+
+    function EvidenceList({ evidence, t }) {
+      const list = Array.isArray(evidence) ? evidence : []
+      const [showAll, setShowAll] = React.useState(false)
+      if (list.length === 0) {
+        return h('div', { className: 'dsw-evidence' },
+          h('div', { className: 'dsw-section-label' }, t('evidenceTitle')),
+          h('div', { className: 'dsw-hint' }, t('evidenceNone')),
+        )
+      }
+      const newestFirst = list.slice().reverse()
+      const shown = showAll ? newestFirst : newestFirst.slice(0, 12)
+      return h('div', { className: 'dsw-evidence' },
+        h('div', { className: 'dsw-section-label' }, `${t('evidenceTitle')} (${list.length})`),
+        shown.map((entry) => h(EvidenceEntry, { key: entry.id, entry })),
+        !showAll && list.length > 12
+          ? h('button', { type: 'button', className: 'dsw-link', onClick: () => setShowAll(true) }, `${list.length - 12} ${t('evidenceMore')}`)
+          : null,
+      )
+    }
+
+    function ItemRow({ item, t, evidenceById }) {
       const [open, setOpen] = React.useState(false)
       const showChecks = open || item.status === 'failed'
+      const linked = Array.isArray(item.evidence)
+        ? item.evidence.map((id) => evidenceById?.get?.(id)).filter(Boolean).slice(0, 6)
+        : []
       return h('div', { className: `dsw-item ${item.status}` },
         h('div', { className: 'dsw-item-head' },
           h('span', { className: 'dsw-id' }, item.id),
-          h('span', { className: 'dsw-statement' }, item.statement),
+          h('button', {
+            type: 'button',
+            className: 'dsw-item-toggle',
+            'aria-expanded': showChecks,
+            title: t('showDetails'),
+            onClick: () => setOpen((value) => !value),
+          },
+            h('span', { className: 'dsw-caret', 'aria-hidden': true }, showChecks ? '▾' : '▸'),
+            h('span', { className: 'dsw-statement' }, item.statement),
+          ),
           h('span', { className: `dsw-pill ${item.status}` }, `${STATUS_ICON[item.status] ?? ''} ${t(item.status)}`),
         ),
         item.detail ? h('div', { className: 'dsw-detail' }, item.detail) : null,
@@ -337,11 +524,15 @@ window.__ModuleLoader__.load({
           ? item.notes.slice(-1).map((note, index) => h('div', { key: index, className: 'dsw-note' }, h('b', null, `${t('note')}：`), note.text))
           : null,
         item.required === false ? h('div', { className: 'dsw-note' }, t('optional')) : null,
-        item.checks && item.checks.length > 0 && Array.isArray(item.notes) && item.notes.length > 0
-          ? null
-          : null,
-        Array.isArray(item.evidence) && item.evidence.length > 0
-          ? h('div', { className: 'dsw-note' }, h('b', null, `${t('evidence')}：`), item.evidence.join(' · '))
+        linked.length > 0
+          ? h('div', { className: 'dsw-evlinks' },
+            linked.map((entry) => h('button', {
+              key: entry.id,
+              type: 'button',
+              className: 'dsw-evlink',
+              onClick: () => revealEvidence(entry.id),
+            }, `${entry.id} · ${evidenceSummary(entry)}`)),
+          )
           : null,
       )
     }
@@ -355,12 +546,32 @@ window.__ModuleLoader__.load({
       return check.instructions ? `manual: ${check.instructions}` : 'manual'
     }
 
+    function ComparisonBlock({ comparison, t, items }) {
+      if (comparison === null || comparison === undefined) return null
+      const statements = new Map((items ?? []).map((item) => [item.id, item.statement]))
+      const changes = Array.isArray(comparison.changes) ? comparison.changes : []
+      const parts = comparisonParts(comparison, t)
+      return h('div', { className: 'dsw-delta' },
+        h('div', { className: 'dsw-delta-title' }, `${t('compareTitle')} · v${comparison.from} → v${comparison.to}`),
+        h('div', { className: 'dsw-delta-sum' }, parts.length > 0 ? parts.join(' · ') : t('compareNone')),
+        changes.length > 0
+          ? h('ul', { className: 'dsw-delta-list' },
+            changes.map((change) => h('li', { key: change.id },
+              h('span', { className: 'dsw-delta-id' }, change.id),
+              h('span', null, `${change.from ? t(change.from) : '—'} → ${change.to ? t(change.to) : '—'}`),
+              h('span', null, statements.get(change.id) ?? ''),
+            )),
+          )
+          : null,
+      )
+    }
+
     /**
      * The full review panel. Props: data (projection view), t, sessionId,
      * onSendBack(message), onCommand(line) -> Promise<{ok, text}>.
      */
     function PanelView(props) {
-      const { data, t, sessionId, onSendBack, onCommand } = props
+      const { data, t, sessionId, onSendBack, onCommand, onNudge, onOpenReceipt } = props
       const [note, setNote] = React.useState('')
       const [busy, setBusy] = React.useState('')
       const [message, setMessage] = React.useState(null)
@@ -368,6 +579,14 @@ window.__ModuleLoader__.load({
       const version = data.latestVersion || 0
       const accepted = data.acceptance
       const acceptedCurrent = accepted !== null && accepted !== undefined && accepted.current !== false
+      const evidenceById = new Map((data.evidence ?? []).map((entry) => [entry.id, entry]))
+      const failureKeys = {
+        send: 'sendBackFailed',
+        accept: 'acceptFailed',
+        recheck: 'recheckFailed',
+        export: 'exportFailed',
+        nudge: 'askAgentFailed',
+      }
 
       const run = async (kind, fn) => {
         if (busy !== '') return
@@ -376,7 +595,7 @@ window.__ModuleLoader__.load({
         try {
           await fn()
         } catch (error) {
-          setMessage({ tone: 'err', text: `${kind === 'send' ? t('sendBackFailed') : kind === 'accept' ? t('acceptFailed') : t('recheckFailed')}${String(error?.message ?? error)}` })
+          setMessage({ tone: 'err', text: `${t(failureKeys[kind] ?? 'recheckFailed')}${String(error?.message ?? error)}` })
         } finally {
           setBusy('')
         }
@@ -419,12 +638,57 @@ window.__ModuleLoader__.load({
         setMessage({ tone: 'ok', text: t('recheckDone') })
       })
 
+      const askAgent = () => run('nudge', async () => {
+        if (typeof onNudge !== 'function') {
+          setMessage({ tone: 'err', text: t('askAgentFailed') })
+          return
+        }
+        const result = await onNudge(PLAN_NUDGE)
+        if (result?.ok === false) {
+          setMessage({ tone: 'err', text: `${t('askAgentFailed')}${result.error ?? ''}` })
+          return
+        }
+        setMessage({ tone: 'ok', text: t('agentAsked') })
+      })
+
+      const exportReceipt = () => run('export', async () => {
+        const result = await onCommand('/walkthrough export')
+        if (result.ok === false) {
+          setMessage({ tone: 'err', text: `${t('exportFailed')}${result.text ?? ''}` })
+          return
+        }
+        setMessage({ tone: 'ok', text: result.text || t('exportReceipt') })
+      })
+
+      const openReceipt = (file) => {
+        if (typeof onOpenReceipt !== 'function' || typeof file !== 'string' || file === '') {
+          setMessage({ tone: 'err', text: t('openReceiptFailed') })
+          return
+        }
+        try {
+          const opened = onOpenReceipt(file)
+          if (opened === false) setMessage({ tone: 'err', text: t('openReceiptFailed') })
+        } catch (error) {
+          setMessage({ tone: 'err', text: `${t('openReceiptFailed')} ${String(error?.message ?? error)}` })
+        }
+      }
+
       if (data.items.length === 0) {
         return h('div', { className: 'dsw-wrap' },
           h('div', { className: 'dsw-head' },
             h('h2', { className: 'dsw-title' }, t('reviewTitle')),
           ),
           h('div', { className: 'dsw-empty' }, h('b', null, t('planTitle')), t('planHint')),
+          h('div', { className: 'dsw-actionrow' },
+            h('button', {
+              type: 'button',
+              className: 'dsw-btn primary',
+              disabled: busy !== '',
+              onClick: askAgent,
+            }, busy === 'nudge' ? t('askingAgent') : t('askAgent')),
+            h('a', { className: 'dsw-link', href: SAMPLE_URL, target: '_blank', rel: 'noopener noreferrer' }, t('sample')),
+          ),
+          message !== null ? h('div', { className: `dsw-banner ${message.tone}` }, h('span', { 'aria-hidden': true }, message.tone === 'ok' ? '✓' : '!'), h('span', null, message.text)) : null,
           h('div', { className: 'dsw-foot' }, t('footer')),
         )
       }
@@ -438,6 +702,10 @@ window.__ModuleLoader__.load({
           h('h2', { className: 'dsw-title' }, data.title || t('reviewTitle')),
           data.goal ? h('p', { className: 'dsw-goal' }, data.goal) : null,
         ),
+        version > 0 ? h('div', { className: 'dsw-actionrow' },
+          h('button', { type: 'button', className: 'dsw-btn', onClick: () => openReceipt(data.latestFile) }, t('openReceipt')),
+          h('button', { type: 'button', className: 'dsw-btn', disabled: busy !== '', onClick: exportReceipt }, busy === 'export' ? t('exporting') : t('exportReceipt')),
+        ) : null,
         h('div', { className: 'dsw-verdict' },
           h('div', { className: 'dsw-verdict-top' },
             h('span', { className: 'dsw-big' }, `${counts.passed}`, h('small', null, ` / ${counts.total}`)),
@@ -461,13 +729,25 @@ window.__ModuleLoader__.load({
             )
             : null,
         ),
+        h(ComparisonBlock, { comparison: data.comparison ?? null, t, items: data.items }),
         version === 0 ? h('div', { className: 'dsw-banner stale' }, h('span', { 'aria-hidden': true }, '!'), h('span', null, t('collectHint'))) : null,
         message !== null ? h('div', { className: `dsw-banner ${message.tone}` }, h('span', { 'aria-hidden': true }, message.tone === 'ok' ? '✓' : '!'), h('span', null, message.text)) : null,
-        h('div', { className: 'dsw-list' }, data.items.map((item) => h(ItemRow, { key: item.id, item, t }))),
+        h('div', { className: 'dsw-list' }, data.items.map((item) => h(ItemRow, { key: item.id, item, t, evidenceById }))),
+        h(EvidenceList, { evidence: data.evidence, t }),
         Array.isArray(data.versions) && data.versions.length > 1
           ? h('div', null,
             h('div', { className: 'dsw-section-label' }, `${t('history')} (${data.versions.length})`),
-            h('div', { className: 'dsw-versions' }, data.versions.slice(-8).map((entry) => h('span', { key: entry.v, className: `dsw-ver ${entry.v === version ? 'cur' : ''}` }, `v${entry.v} · ${entry.counts?.passed ?? 0}/${entry.counts?.total ?? 0}`))),
+            h('div', { className: 'dsw-versions' }, data.versions.slice(-8).map((entry) => (
+              typeof entry.file === 'string' && entry.file !== ''
+                ? h('button', {
+                  key: entry.v,
+                  type: 'button',
+                  className: `dsw-ver dsw-verbutton ${entry.v === version ? 'cur' : ''}`,
+                  title: t('openReceipt'),
+                  onClick: () => openReceipt(entry.file),
+                }, `v${entry.v} · ${entry.counts?.passed ?? 0}/${entry.counts?.total ?? 0}`)
+                : h('span', { key: entry.v, className: `dsw-ver ${entry.v === version ? 'cur' : ''}` }, `v${entry.v} · ${entry.counts?.passed ?? 0}/${entry.counts?.total ?? 0}`)
+            ))),
           )
           : null,
         h('div', { className: 'dsw-compose' },
@@ -482,7 +762,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dsw-actions' },
             h('button', { type: 'button', className: 'dsw-btn warn', disabled: busy !== '', onClick: sendBack }, busy === 'send' ? t('sending') : t('sendBack')),
             h('button', { type: 'button', className: 'dsw-btn primary', disabled: busy !== '' || !data.canAccept || acceptedCurrent || version === 0, onClick: accept }, busy === 'accept' ? t('accepting') : t('accept')),
-            h('button', { type: 'button', className: 'dsw-btn', disabled: busy !== '', onClick: recheck }, busy === 'recheck' ? t('rechecking') : t('recheck')),
+            h('button', { type: 'button', className: `dsw-btn${data.phase === 'collect' ? ' primary' : ''}`, disabled: busy !== '', onClick: recheck }, busy === 'recheck' ? t('rechecking') : (data.phase === 'collect' ? t('renderFirst') : t('recheck'))),
           ),
           counts.unverified > 0 && data.canAccept
             ? h('div', { className: 'dsw-hint' }, t('acceptWithGaps'))
@@ -519,7 +799,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'sessions', 'remote', 'remote.commands'],
+      inject: ['slots', 'locale', 'sessions', 'remote', 'remote:commands'],
       apply(ctx) {
         const NS_LOCAL = NS
         const DICT_REF = DICT
@@ -532,7 +812,7 @@ window.__ModuleLoader__.load({
           } catch { /* fall through */ }
           return DICT.en[key] ?? key
         }
-        const store = createStore({ open: false, native: false, opener: null })
+        const store = createStore({ open: false, native: false, opener: null, openReceipt: null })
 
         ctx.effect(() => {
           const tag = document.createElement('style')
@@ -583,6 +863,17 @@ window.__ModuleLoader__.load({
             sessionId,
             onSendBack: (text) => sendPrompt(sessionId, text),
             onCommand: (line) => callCommand(sessionId, line),
+            onNudge: (text) => sendPrompt(sessionId, text),
+            onOpenReceipt: (file) => {
+              const opener = store.get().openReceipt
+              if (typeof opener !== 'function') return false
+              try {
+                opener(sessionId, file)
+                return true
+              } catch {
+                return false
+              }
+            },
           })
         }
 
@@ -623,8 +914,13 @@ window.__ModuleLoader__.load({
           }, TabTitle)), 'dsh-walkthrough: native sidebar title')
 
           scope.effect(() => {
-            store.set({ native: true, opener: () => scope.sidebarRight.openTab(TAB_KIND) })
-            return () => store.set({ native: false, opener: null })
+            const canOpen = typeof scope.sidebarRight.openResource === 'function'
+            store.set({
+              native: true,
+              opener: () => scope.sidebarRight.openTab(TAB_KIND),
+              openReceipt: canOpen ? (sessionId, file) => scope.sidebarRight.openResource(receiptAddress(sessionId, file)) : null,
+            })
+            return () => store.set({ native: false, opener: null, openReceipt: null })
           }, 'dsh-walkthrough: native sidebar availability')
         })
 
@@ -669,6 +965,37 @@ window.__ModuleLoader__.load({
           order: 58,
           locale: NS,
         }, Overlay))
+
+        /* A small "walkthrough ready" card after the turn that rendered one. */
+        const TurnTail = Guarded(function WalkthroughTurnTail(props) {
+          const projected = typeof props.useProjection === 'function' ? props.useProjection(KEY, (value) => value) : undefined
+          if (projected === undefined || projected === null || !(projected.latestVersion > 0)) return null
+          const accepted = projected.acceptance
+          if (accepted !== null && accepted !== undefined && accepted.current !== false) return null
+          const latest = Array.isArray(projected.versions) ? projected.versions[projected.versions.length - 1] : undefined
+          const latestSeq = typeof latest?.seq === 'number' ? latest.seq : null
+          const startSeq = typeof props.turn?.start?.seq === 'number' ? props.turn.start.seq : null
+          const endSeq = typeof props.seq === 'number' ? props.seq : null
+          if (latestSeq === null || endSeq === null || latestSeq > endSeq || (startSeq !== null && latestSeq < startSeq)) return null
+          const t = props.t ?? translate
+          const counts = projected.counts ?? EMPTY.counts
+          return h('div', { className: 'dsw-tail' },
+            h('span', { className: 'dsw-tail-title' }, `${t('tailTitle')} · v${projected.latestVersion}`),
+            h('span', null, `${counts.passed}/${counts.total} ${t('passed')}`),
+            h('div', { className: 'dsw-tail-actions' },
+              h('button', { type: 'button', className: 'dsw-btn', onClick: openPanel }, t('tailReview')),
+              typeof props.openFile === 'function' && typeof projected.latestFile === 'string' && projected.latestFile !== ''
+                ? h('button', { type: 'button', className: 'dsw-btn', onClick: () => props.openFile(projected.latestFile) }, t('tailOpen'))
+                : null,
+            ),
+          )
+        }, () => null)
+        ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
+          name: 'conversation.chat.turnTail',
+          id: 'dsh-walkthrough',
+          order: 40,
+          locale: NS,
+        }, TurnTail))
       },
       /** Pure helpers and views exported for unit tests and the static preview. */
       __test: {
@@ -685,6 +1012,12 @@ window.__ModuleLoader__.load({
         PanelView,
         ChipView,
         ItemRow,
+        comparisonParts,
+        chipTone,
+        receiptAddress,
+        evidenceSummary,
+        EvidenceList,
+        ComparisonBlock,
       },
     }
   },

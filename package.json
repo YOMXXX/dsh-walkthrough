@@ -1,6 +1,6 @@
 {
   "name": "dsh-walkthrough",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turn a coding task into an acceptance walkthrough for DeepSeek Harness: acceptance items, deterministic evidence, a self-contained HTML receipt, and annotations that go straight back to the agent.",
   "type": "module",
   "license": "MIT",
@@ -41,10 +41,10 @@
     "zero-llm"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.2"
+    "dsh": "^0.3.0-rc.2 || ^0.4.0-rc.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": "^0.3.0-rc.2",
+    "@deepseek-ai/dsh-tools": "^0.3.0-rc.2 || ^0.4.0-rc.1",
     "@deepseek-ai/schemastery": "^3.20.0-alpha.1"
   },
   "scripts": {

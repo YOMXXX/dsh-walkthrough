@@ -27,8 +27,10 @@ import {
   issueItemId,
   MAX_ITEMS,
   parseCommand,
+  snapshotStatuses,
   statusOf,
 } from './src/items.js'
+import { compareVersions } from './src/compare.js'
 import { acceptanceLine, checkLabel, formatCounts, formatRecheckText, formatStatus } from './src/markdown.js'
 import { applyEvent, createViewBuilder, initState, PROJECTION_KEY } from './src/project.js'
 import { renderWalkthrough } from './src/render.js'
@@ -42,11 +44,23 @@ export const name = 'dsh-walkthrough'
 /** The tool registry and the projection registry are both required. */
 export const inject = ['tools', 'sessionProjections']
 
-const PKG_VERSION = '0.1.0'
+const PKG_VERSION = '0.2.0'
+
+/** The compact usage guidance registered as a system prompt section. */
+export const WALKTHROUGH_PROMPT = [
+  'Walkthrough (dsh-walkthrough) is available in this session. When a task will produce or change',
+  'something the user may verify, call walk_plan before editing. Write 2–5 concrete acceptance items,',
+  'with a deterministic check where possible; this is an acceptance checklist, not an implementation',
+  'plan. Call walk_render before saying the work is done, and again after every fix. Never mark an item',
+  'passed yourself — only recorded checks or the user\'s /walkthrough confirm can. Skip this for pure',
+  'questions, discussion, or trivial edits.',
+].join(' ')
 
 export const Config = Schema.object({
   enabled: Schema.boolean().default(true)
     .description('Master switch. false disables the tools, the command and the renderer.'),
+  autoPrompt: Schema.boolean().default(true)
+    .description('Add a short operating guide to the system prompt so ordinary tasks use walk_plan before editing. Set false to stay silent.'),
   outputDir: Schema.string().default('.dsh/walkthroughs')
     .description('Versioned receipts are written under this workspace-relative directory.'),
   includeExcerpts: Schema.boolean().default(true)
@@ -67,6 +81,7 @@ export function resolveConfig(config) {
   const raw = config ?? {}
   return {
     enabled: raw.enabled !== false,
+    autoPrompt: raw.autoPrompt !== false,
     outputDir: typeof raw.outputDir === 'string' && raw.outputDir.trim() !== '' ? raw.outputDir.trim() : '.dsh/walkthroughs',
     includeExcerpts: raw.includeExcerpts !== false,
     includeScreenshots: raw.includeScreenshots !== false,
@@ -171,6 +186,7 @@ function buildSnapshot({ state, view, version, now, sessionId, slug, file, lang 
     goal: state.doc.goal,
     counts: view.counts,
     acceptance: state.doc.acceptance,
+    comparison: view.comparison ?? null,
     items,
     evidence: (view.evidence ?? []).map(({ dataUri, ...rest }) => rest),
     versions: [...state.versions, { v: version, at: now, counts: view.counts, file }],
@@ -190,6 +206,24 @@ export function apply(ctx, config) {
   const mask = resolved.redactSecrets ? (text) => redact(text, true) : (text) => text
   const viewBuilder = createViewBuilder(mask)
 
+  if (resolved.autoPrompt) {
+    const prompts = ctx.get('systemPrompt')
+    if (typeof prompts?.section === 'function') {
+      try {
+        prompts.section({
+          name: 'dsh-walkthrough:usage',
+          order: 3150,
+          text: () => (enabled() ? WALKTHROUGH_PROMPT : ''),
+          retirement: 'The dsh-walkthrough usage guidance no longer applies.',
+        })
+      } catch (error) {
+        ctx.logger?.warn?.(`walkthrough: could not register the prompt guide (${String(error)})`)
+      }
+    } else {
+      ctx.logger?.warn?.('walkthrough: systemPrompt is unavailable; autoPrompt is skipped')
+    }
+  }
+
   const projections = ctx.get('sessionProjections')
   let handlePromise = Promise.resolve(null)
   if (projections === undefined) {
@@ -198,7 +232,7 @@ export function apply(ctx, config) {
     handlePromise = Promise.resolve(projections.register({
       key: PROJECTION_KEY,
       stateSchema: StateSchema,
-      stateVersion: 1,
+      stateVersion: 2,
       init: (header, inheritedEventCount) => initState(header, inheritedEventCount),
       apply: (state, event) => applyEvent(state, event),
       wire: { viewSchema: ViewSchema, view: viewBuilder, summary: false },
@@ -235,9 +269,14 @@ export function apply(ctx, config) {
     const nextState = { ...state, doc: nextDoc }
     const view = viewBuilder(nextState)
     const pageView = await preparePageView(ctx, view, resolved, options.signal)
+    const previousVersion = state.versions.length > 0 ? state.versions[state.versions.length - 1] : null
+    const comparison = previousVersion === null
+      ? null
+      : compareVersions(previousVersion, { v: version, statuses: snapshotStatuses(nextDoc.items) })
+    const receiptView = { ...pageView, comparison }
     const rel = path.posix.join(resolved.outputDir.split(path.sep).join('/'), slug, `v${version}`, 'index.html')
     const versionsForPage = [...state.versions, { v: version, at: now, counts: view.counts, file: rel }]
-    const html = renderWalkthrough({ ...pageView, versions: versionsForPage }, {
+    const html = renderWalkthrough({ ...receiptView, versions: versionsForPage }, {
       version,
       generatedAt: now,
       lang,
@@ -245,7 +284,7 @@ export function apply(ctx, config) {
       sessionId: sessionIdOf(session),
       pkgVersion: PKG_VERSION,
     })
-    const snapshot = buildSnapshot({ state: nextState, view: pageView, version, now, sessionId: sessionIdOf(session), slug, file: rel, lang })
+    const snapshot = buildSnapshot({ state: nextState, view: receiptView, version, now, sessionId: sessionIdOf(session), slug, file: rel, lang })
     const written = await writeVersion({ cwd, outputDir: resolved.outputDir, slug, version, html, snapshot })
     const rowByItem = new Map(rows.map((row) => [row.id, row]))
     const summaryRows = view.items.map((item) => {
@@ -261,7 +300,7 @@ export function apply(ctx, config) {
       }
     })
     const recheckText = formatRecheckText({ version, file: written.htmlRel, counts: view.counts, rows: summaryRows })
-    return { version, slug, written, view, lang, counts: view.counts, outcomes, recheckText }
+    return { version, slug, written, view: receiptView, lang, counts: view.counts, outcomes, recheckText }
   }
 
   const tool = (definition) => ctx.tools.register(defineTool(definition))
@@ -453,6 +492,17 @@ export function apply(ctx, config) {
       lines.push(view.latestVersion > 0 ? `Latest receipt: v${view.latestVersion} → ${view.latestFile}` : 'No receipt rendered yet — call walk_render.')
       if (view.acceptance !== null) lines.push(`Acceptance: v${view.acceptance.version} by human${view.acceptance.note ? ` — ${view.acceptance.note}` : ''}${view.acceptance.current ? '' : ' (stale: a newer version exists)'}`)
       lines.push(`Evidence: ${view.evidence.length} record(s); versions: ${view.versions.length}.`)
+      if (args.verbose === true && view.evidence.length > 0) {
+        lines.push('Evidence ledger (use these ev ids with walk_record):')
+        for (const entry of view.evidence.slice(-20)) {
+          const label = entry.kind === 'terminal'
+            ? `$ ${entry.command ?? entry.summary} · exit ${entry.exitCode ?? 0}`
+            : entry.kind === 'screenshot'
+              ? entry.summary
+              : entry.path ?? entry.summary
+          lines.push(`  ${entry.id}  ${entry.kind}  ${label}`)
+        }
+      }
       return { ok: true, text: lines.join('\n') }
     },
   })
@@ -462,13 +512,13 @@ export function apply(ctx, config) {
     scope.effect(() => scope.commands.register({
       name: 'walkthrough',
       description: 'Acceptance walkthrough: status, render, recheck, export, add, waive, confirm, accept.',
-      input: { hint: '[status|render|recheck|export|add <text>|remove <id>|waive <id> <reason>|confirm <id> [note]|accept [note]|on|off]' },
+      input: { hint: '[status|render|recheck|export|add <text>|remove <id>|waive <id> <reason>|unwaive <id>|confirm <id> [note]|unconfirm <id>|accept [note]|on|off]' },
       handler: (invocation) => runCommand(ctx, invocation, { resolved, runtime, enabled, viewBuilder, readState, cwdOf, runRender }),
     }), 'dsh-walkthrough: /walkthrough')
   })
 }
 
-const USAGE = 'usage: /walkthrough [status|render|recheck|export|add <statement>|remove <id>|waive <id> <reason>|confirm <id> [note]|unconfirm <id>|accept [note]|on|off]'
+const USAGE = 'usage: /walkthrough [status|render|recheck|export|add <statement>|remove <id>|waive <id> <reason>|unwaive <id>|confirm <id> [note]|unconfirm <id>|accept [note]|on|off]'
 
 async function runCommand(ctx, invocation, deps) {
   const { resolved, runtime, enabled, readState, cwdOf, runRender } = deps

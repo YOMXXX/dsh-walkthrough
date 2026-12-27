@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dsh-walkthrough — proof, not prose</title>
+  <meta name="description" content="An acceptance walkthrough plugin for DeepSeek Harness: checklist before work, evidence from the host, a versioned receipt worth sending.">
+  <style>
+    :root { color-scheme: dark; --bg: #0d1210; --ink: #f4f1e8; --muted: #a8a293; --teal: #4fc4a2; --line: #27332d; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", system-ui, sans-serif; }
+    main { max-width: 1040px; margin: 0 auto; padding: 48px 24px 80px; }
+    .kicker { color: var(--teal); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; font-weight: 700; }
+    h1 { font: 600 clamp(38px, 6vw, 68px)/1.04 Georgia, "Songti SC", serif; letter-spacing: -.025em; margin: 14px 0 18px; max-width: 16ch; }
+    h1 em { color: var(--teal); font-style: normal; }
+    .lede { color: var(--muted); font-size: 19px; max-width: 60ch; margin: 0 0 26px; }
+    .hero { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 16px; margin: 30px 0 16px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 18px 0 38px; }
+    .btn { display: inline-block; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 600; }
+    .btn.primary { background: var(--teal); color: #0c1814; border-color: var(--teal); }
+    .install { background: #141c18; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font: 13px ui-monospace, Menlo, monospace; color: #d4ecdf; overflow-wrap: anywhere; }
+    .steps { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 30px 0 42px; }
+    .step { border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: #111915; }
+    .step b { display: block; color: var(--teal); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }
+    .step h2 { font-size: 19px; margin: 0 0 6px; }
+    .step p { margin: 0; color: var(--muted); font-size: 14px; }
+    h3 { font: 500 26px/1.2 Georgia, "Songti SC", serif; margin: 34px 0 10px; }
+    p { max-width: 70ch; }
+    a { color: var(--teal); }
+    code { font-family: ui-monospace, Menlo, monospace; font-size: .9em; background: #141c18; padding: 2px 6px; border-radius: 5px; }
+    footer { border-top: 1px solid var(--line); margin-top: 46px; padding-top: 18px; color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 10px 22px; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="kicker">DeepSeek Harness plugin</div>
+  <h1>Diff tells you what changed.<br><em>Walkthrough proves it’s done.</em></h1>
+  <p class="lede">Acceptance items first. Evidence collected by the host. A self-contained receipt per version. Notes flow back to the agent in one click.</p>
+  <a href="demo/cart-totals.html"><img class="hero" src="preview.svg" alt="A dsh-walkthrough receipt: 5 of 6 items verified, one waived, with an evidence ledger."></a>
+  <div class="cta">
+    <a class="btn primary" href="demo/cart-totals.html">Open the live receipt</a>
+    <a class="btn" href="https://github.com/YOMXXX/dsh-walkthrough">GitHub</a>
+    <a class="btn" href="https://www.npmjs.com/package/dsh-walkthrough">npm</a>
+    <span class="install">dsh plugin --profile web add dsh-walkthrough</span>
+  </div>
+
+  <div class="steps">
+    <div class="step"><b>01 · Plan</b><h2>Promises before work</h2><p>The agent writes 2–5 acceptance items with deterministic checks. The model cannot mark them passed.</p></div>
+    <div class="step"><b>02 · Prove</b><h2>Evidence from the host</h2><p>Terminal runs, file changes and screenshots fold from committed tool results — zero LLM, zero network, zero telemetry.</p></div>
+    <div class="step"><b>03 · Review</b><h2>A receipt worth sending</h2><p>One CSP-locked HTML file per version. Write a note, send it back, and see what v2 fixed against v1.</p></div>
+  </div>
+
+  <h3>Not a transcript. An acceptance receipt.</h3>
+  <p>Every receipt answers four questions: what was promised, what proof exists, what is still unverified, and who signed off. States are derived from recorded checks or a human confirmation — never from the model’s word.</p>
+  <p>The receipt is a single offline HTML file with light/dark and print styles. It has no scripts, no external assets and no network requests. It is safe to attach to a hand-off, a PR or a message.</p>
+
+  <footer>
+    <span>dsh-walkthrough · MIT</span>
+    <a href="https://github.com/YOMXXX/dsh-walkthrough#readme">README</a>
+    <a href="https://github.com/YOMXXX/dsh-walkthrough/blob/main/docs/DETAIL.md">Implementation notes</a>
+    <a href="https://github.com/YOMXXX/dsh-walkthrough/blob/main/CHANGELOG.md">Changelog</a>
+  </footer>
+</main>
+</body>
+</html>

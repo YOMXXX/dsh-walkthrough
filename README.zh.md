@@ -5,13 +5,15 @@
 一个 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）插件，把一次编码任务变成**可审的验收走查**：动手前先立验收项，由宿主确定性采集证据，每个版本产出一页自包含的 HTML 走查页，审阅批注一键回流成 Agent 的下一条消息。
 
 [![npm](https://img.shields.io/npm/v/dsh-walkthrough?color=1f6f5c&style=flat-square)](https://www.npmjs.com/package/dsh-walkthrough)
-[![tests](https://img.shields.io/badge/tests-73%20passing-17803d?style=flat-square)](#开发)
+[![tests](https://img.shields.io/badge/tests-84%20passing-17803d?style=flat-square)](#开发)
 [![zero-LLM](https://img.shields.io/badge/判定-zero--LLM-1f6f5c?style=flat-square)](#规则)
 [![license](https://img.shields.io/badge/license-MIT-7a7160?style=flat-square)](LICENSE)
 
 ![dsh-walkthrough 预览](https://raw.githubusercontent.com/YOMXXX/dsh-walkthrough/main/docs/preview.svg)
 
 ▶ **[打开一页真实走查页](https://yomxxx.github.io/dsh-walkthrough/demo/cart-totals.html)** —— 由插件自己的渲染器基于合成会话生成（不含任何真实数据）。浅色/深色自适应、打印友好、单文件。源码：[`docs/demo/cart-totals.html`](docs/demo/cart-totals.html)。
+
+[项目主页](https://yomxxx.github.io/dsh-walkthrough/) · [实现细节](docs/DETAIL.zh.md) · [更新日志](CHANGELOG.md)
 
 ---
 
@@ -53,13 +55,14 @@ DSH 已经自带**改动文件评审**（逐轮 diff）。整个生态里没人�
 dsh plugin --profile web add dsh-walkthrough
 ```
 
-要求 DSH `0.3.0` 系列 `0.3.0-rc.2` 及以上。纯 ESM、无构建、零运行时依赖、无安装脚本。Headless 同样可用：工具、检查、走查页都不需要浏览器。
+要求 DSH `0.3.0` 系列 `0.3.0-rc.2` 及以上，或 `0.4.0` 系列 `0.4.0-rc.1` 及以上。纯 ESM、无构建、零运行时依赖、无安装脚本。Headless 同样可用：工具、检查、走查页都不需要浏览器。
 
 插件设置（Config）在插件页可改，默认值即安全值：
 
 | 配置项 | 默认值 | 含义 |
 |--------|--------|------|
 | `enabled` | `true` | 总开关。 |
+| `autoPrompt` | `true` | 在系统提示里放一段简短的 walkthrough 使用指引：可验收的任务先 `walk_plan`，收尾前 `walk_render`。设为 `false` 则保持沉默。 |
 | `outputDir` | `.dsh/walkthroughs` | 走查页输出目录（工作区相对路径，越界即报错）。 |
 | `includeExcerpts` | `true` | 证据台账中附带截断后的命令输出摘录。 |
 | `includeScreenshots` | `true` | 附件服务能读到截图时，以 data URI 内嵌到页面。 |
@@ -150,7 +153,12 @@ dsh plugin --profile web add dsh-walkthrough
 
 ## 侧栏与顶部胶囊
 
-- 原生右侧栏标签页 `walkthrough`（以扩展标签类型注册，并带指南条目）、顶部显示 `通过/总数` 的状态胶囊，以及右侧栏不可用时的全屏覆盖层兜底。
+- 原生右侧栏标签页 `walkthrough`（以扩展标签类型注册，并带指南条目）、顶部状态胶囊，以及右侧栏不可用时的全屏覆盖层兜底。
+- **自动开场**：默认 `autoPrompt: true` 让模型在可验收的任务里先 `walk_plan`、收尾前 `walk_render`；只讨论或改错别字不会被打扰。空态还有「让 Agent 规划验收清单」按钮，一点即可。
+- **证据看得见**：通过项现在可以展开看检查、结果与关联证据；侧栏有证据台账（终端执行 / 文件改动 / 截图）与展开后的输出摘录。`walk_status verbose` 也会列出 ev 序号，`walk_record` 终于可以直接引用。
+- **一键打开 / 导出 / 回溯**：`打开走查页` 在 DSH 文档预览里打开当前回执，`导出 HTML` 调用 `/walkthrough export`；版本历史可点开旧版。
+- **第二轮审阅**：v2 页面和侧栏都会显示相对 v1 的 `修好 / 回归 / 新增 / 移除` 变化。
+- 回合尾会在有回执且尚未验收时出现「交付走查已就绪」卡片；胶囊区分空 / 未通过 / 未验证 / 待验收 / 已验收 五态。
 - 只读 `walkthrough` 投影（`useProjection`），标签页由已提交事件驱动更新 —— 数据不走轮询、不走额外 RPC。
 - **退回返工** → 通过会话服务调用 `session.prompt([...], 'queue')`；**验收通过** / **重新检查** → 通过 commands remote 执行 `/walkthrough …`。
 - 每个界面都有错误边界：单个组件出错只退化成一条空状态提示，不会拖垮会话界面。
@@ -209,19 +217,19 @@ checks（checks.js）→ render（render.js）→ .dsh/walkthroughs/<slug>/vN/*.
 ## 开发
 
 ```sh
-npm test                # 73 个单测，node:test，零依赖
+npm test                # 84 个单测，node:test，零依赖
 npm run pack:check      # 校验 npm 打包白名单
 node scripts/build-demo.mjs   # 重新生成 docs/demo/cart-totals.html
 ```
 
 结构：`index.js`（Cordis 接线、工具、命令）· `src/project.js`（投影折叠 + 视图）· `src/items.js`（文档与状态规则）· `src/evidence.js` · `src/checks.js` · `src/render.js` · `src/store.js` · `src/markdown.js` · `src/schema.js` · `src/text.js` · `client.js` · `test-support/` 为 `@deepseek-ai/schemastery` 与 `@deepseek-ai/dsh-tools` 的测试垫片。
 
-兼容性：基于 DSH `0.3.0` 插件 API 编写（`defineTool`、投影 `register`、`commands.register`、客户端 `slots` / `locale` / `sessions` / `remote.commands`、右侧栏标签注册）。
+兼容性：基于 DSH `0.3.0` / `0.4.0` 插件 API 编写（`defineTool`、投影 `register`、`commands.register`、客户端 `slots` / `locale` / `sessions` / `remote:commands`、右侧栏标签注册）。声明范围覆盖 DSH `0.4.0-rc.1`。
 
 ## 路线图
 
-- 更细的 LSP 诊断证据形态，以及带上下文的 diff 摘录。
-- 页面内「版本对比」（v1 → v2 的清单与证据变化）。
+- 证据新鲜度（digest）：渲染后被改动的文件自动标为「证据已失效」。
+- 带上下文的 diff 摘录与更细的 LSP 诊断证据形态。
 - PR 评论回写适配器，作为独立插件发布。
 - 更多页面语言。
 

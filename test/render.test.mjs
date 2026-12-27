@@ -155,7 +155,7 @@ test('Chinese copy is used when lang is zh', () => {
   assert.match(html, /验收清单/)
   assert.match(html, /证据台账/)
   assert.match(html, /未验证与遗留风险/)
-  assert.match(html, /通过验收/)
+  assert.match(html, /项已通过/)
 })
 
 test('acceptance banner distinguishes current and stale acceptance', () => {

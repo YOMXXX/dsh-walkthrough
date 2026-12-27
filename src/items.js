@@ -249,6 +249,55 @@ export function countStatuses(items) {
   return result
 }
 
+/** One immutable record of every item's derived status at render time. */
+export function snapshotStatuses(items) {
+  const out = {}
+  for (const item of items) out[item.id] = statusOf(item)
+  return out
+}
+
+function evidencePath(value) {
+  return str(value).replace(/\\/g, '/').replace(/^(?:\.\/)+/, '').trim()
+}
+
+function evidenceCommand(value) {
+  return collapse(str(value))
+}
+
+/**
+ * Deterministic evidence linking: only an exact command or path declaration
+ * matches. This is intentionally narrow; fuzzy matching would make a model's
+ * claim look like proof. A terminal result binds to every command check with
+ * the same shell text; a file/diff result binds to file checks on the same path.
+ */
+export function bindEvidenceByExactMatch(doc, seq, record) {
+  if (!isRecord(doc) || !isRecord(record) || !Number.isFinite(seq)) return doc
+  const paths = new Set()
+  if (typeof record.path === 'string' && record.path.trim() !== '') paths.add(evidencePath(record.path))
+  if (Array.isArray(record.paths)) {
+    for (const entry of record.paths) {
+      if (typeof entry?.path === 'string' && entry.path.trim() !== '') paths.add(evidencePath(entry.path))
+    }
+  }
+  const command = record.kind === 'terminal' ? evidenceCommand(record.command) : ''
+  if (paths.size === 0 && command === '') return doc
+  let changed = false
+  const items = doc.items.map((item) => {
+    const matching = item.checks.some((check) => {
+      if (check.kind === 'command' && command !== '' && evidenceCommand(check.run) === command) return true
+      if ((check.kind === 'file-exists' || check.kind === 'file-contains') && paths.has(evidencePath(check.path))) return true
+      return false
+    })
+    if (!matching || item.evidenceSeqs.includes(seq)) return item
+    changed = true
+    return {
+      ...item,
+      evidenceSeqs: [...item.evidenceSeqs, seq].sort((a, b) => a - b).slice(0, MAX_EVIDENCE_LINKS),
+    }
+  })
+  return changed ? { ...doc, items } : doc
+}
+
 /**
  * Parse `/walkthrough <raw>` into a structured verb. Returns null when the
  * line is not one of ours.

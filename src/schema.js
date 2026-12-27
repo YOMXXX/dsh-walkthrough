@@ -127,6 +127,17 @@ function evidence(value) {
   return out
 }
 
+function statusMap(value) {
+  if (!isRecord(value)) return undefined
+  const out = {}
+  for (const [id, status] of Object.entries(value).slice(0, MAX_ITEMS)) {
+    if (typeof id === 'string' && id !== '' && ['passed', 'failed', 'unverified', 'waived'].includes(status)) {
+      out[id] = status
+    }
+  }
+  return out
+}
+
 function version(value) {
   const record = isRecord(value) ? value : {}
   return {
@@ -134,7 +145,38 @@ function version(value) {
     at: nullableNumber(record.at),
     file: text(record.file, 300),
     counts: countSet(record.counts),
+    seq: nullableNumber(record.seq),
+    ...(statusMap(record.statuses) === undefined ? {} : { statuses: statusMap(record.statuses) }),
     ...(typeof record.note === 'string' && record.note !== '' ? { note: text(record.note, 200) } : {}),
+  }
+}
+
+function comparison(value) {
+  if (!isRecord(value)) return null
+  const summary = isRecord(value.summary) ? value.summary : {}
+  return {
+    from: num(value.from),
+    to: num(value.to),
+    changes: Array.isArray(value.changes)
+      ? value.changes.slice(0, MAX_ITEMS).map((entry) => {
+        const change = isRecord(entry) ? entry : {}
+        const from = ['passed', 'failed', 'unverified', 'waived'].includes(change.from) ? change.from : null
+        const to = ['passed', 'failed', 'unverified', 'waived'].includes(change.to) ? change.to : null
+        return {
+          id: text(change.id, 24),
+          from,
+          to,
+          kind: ['fixed', 'regressed', 'added', 'removed', 'changed'].includes(change.kind) ? change.kind : 'changed',
+        }
+      }).filter((change) => change.id !== '')
+      : [],
+    summary: {
+      fixed: num(summary.fixed),
+      regressed: num(summary.regressed),
+      added: num(summary.added),
+      removed: num(summary.removed),
+      changed: num(summary.changed),
+    },
   }
 }
 
@@ -213,6 +255,7 @@ export const ViewSchema = {
       items: Array.isArray(record.items) ? record.items.slice(0, MAX_ITEMS).map(viewItem) : [],
       evidence: Array.isArray(record.evidence) ? record.evidence.slice(-80).map(evidence) : [],
       versions: Array.isArray(record.versions) ? record.versions.slice(-20).map(version) : [],
+      comparison: comparison(record.comparison),
       acceptance: isRecord(record.acceptance)
         ? {
           version: num(record.acceptance.version),

@@ -135,7 +135,7 @@ const html = renderWalkthrough({ ...view, evidence: demoEvidence }, {
   lang: 'en',
   projectName: 'shop',
   sessionId: '6c0ffee0-1111-4222-8333-944444444444',
-  pkgVersion: '0.1.0',
+  pkgVersion: '0.2.0',
 })
 
 mkdirSync(path.join(root, 'docs', 'demo'), { recursive: true })
